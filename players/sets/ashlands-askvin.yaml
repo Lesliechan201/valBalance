@@ -1,0 +1,27 @@
+schema_version: 1
+name: ashlands-askvin
+preset: vanilla
+biome: AshLands
+equipment:
+  helmet:
+    prefab: HelmetAshlandsMediumHood
+    quality: 2
+  chest:
+    prefab: ArmorAshlandsMediumChest
+    quality: 2
+  legs:
+    prefab: ArmorAshlandsMediumlegs
+    quality: 2
+  cape:
+    prefab: CapeAsksvin
+    quality: 2
+  utility1: null
+  utility2: null
+  trinket: null
+  weapon: null
+  offhand: null
+  extra: []
+foods: best
+effects: {}
+overrides:
+  health: null

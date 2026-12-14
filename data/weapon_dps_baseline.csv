@@ -1,0 +1,15 @@
+weapon,animation,type,base_dmg,dmg_type,hits_per_chain,mv_per_chain,raw_dmg_per_chain,cycle_ms,burst_ms,hits_in_5s,raw_dmg_5s,skill0_dmg_5s,skill25_dmg_5s,raw_dps
+# one-handers (can use shield)
+knife,knife_stab,1h,10,slash+pierce,3,4x,40,1739,1198,9,120,60,117,33.4
+sword,swing_longsword,1h,15,slash,3,4x,60,2460,1442,7,135,67.5,132,41.6
+mace,swing_longsword,1h,16,blunt,3,4x,64,2460,1442,7,144,72,141,44.4
+spear,spear_poke,1h,20,pierce,1,1x,20,681,681,8,160,80,156,29.4
+axe,swing_axe,1h,20,slash,3,4x,80,2579,1658,6,160,80,156,48.2
+knuckles,unarmed_attack,1h,6,slash,2,3x,18,1480,802,7,60,30,59,22.4
+# two-handers (no shield)
+atgeir,atgeir_attack,2h,25,pierce,3,4x,100,2979,2061,5,150,75,147,48.5
+greataxe,battleaxe_attack,2h,25,slash,3,4x,100,3222,2344,5,150,75,147,42.7
+greatsword,greatsword,2h,25,slash,3,4x,100,3439,1797,5,150,75,147,55.6
+dual_knives,dual_knives,2h,24,slash+pierce,3,4x,96,1720,979,9,288,144,281,98.1
+dualaxes,dualaxes,2h,20,slash,6,8x,160,3579,2600,9,220,110,215,61.5
+sledge,swing_sledge,2h,-,blunt,1,1x,-,2217,-,-,-,-,-,-

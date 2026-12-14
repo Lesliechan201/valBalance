@@ -1,0 +1,27 @@
+schema_version: 1
+name: meadows-leather
+preset: vanilla
+biome: Meadows
+equipment:
+  helmet:
+    prefab: HelmetLeather
+    quality: 2
+  chest:
+    prefab: ArmorLeatherChest
+    quality: 2
+  legs:
+    prefab: ArmorLeatherLegs
+    quality: 2
+  cape:
+    prefab: CapeDeerHide
+    quality: 2
+  utility1: null
+  utility2: null
+  trinket: null
+  weapon: null
+  offhand: null
+  extra: []
+foods: best
+effects: {}
+overrides:
+  health: null

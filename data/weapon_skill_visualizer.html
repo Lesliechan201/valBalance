@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valheim Weapon Skill Scaling</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1a1a2e; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; padding: 20px; }
+  h1 { text-align: center; color: #c9a84c; margin-bottom: 4px; font-size: 1.6em; }
+  .subtitle { text-align: center; color: #888; font-size: 0.85em; margin-bottom: 20px; }
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 20px; }
+  .controls button {
+    padding: 6px 14px; border: 2px solid; border-radius: 6px;
+    cursor: pointer; font-size: 0.85em; font-weight: 600;
+    transition: all 0.15s;
+  }
+  .controls button.active { color: #fff; }
+  .controls button:not(.active) { background: #1a1a2e !important; }
+  .controls .group-btns { display: flex; gap: 6px; margin-right: 12px; }
+  .controls .group-btns button {
+    background: #2a2a4a; border-color: #555; color: #aaa; font-size: 0.75em; padding: 4px 10px;
+  }
+  .controls .group-btns button:hover { border-color: #c9a84c; color: #c9a84c; }
+  .chart-container { background: #16213e; border-radius: 10px; padding: 16px; margin-bottom: 24px; max-width: 1100px; margin-left: auto; margin-right: auto; }
+  .chart-title { color: #c9a84c; font-size: 1.1em; margin-bottom: 8px; text-align: center; }
+  .chart-desc { color: #888; font-size: 0.78em; text-align: center; margin-bottom: 10px; }
+  canvas { max-height: 420px; }
+  #chart2 { max-height: 600px !important; }
+  .info-box { max-width: 1100px; margin: 0 auto 20px; background: #16213e; border-radius: 10px; padding: 14px 18px; font-size: 0.82em; color: #aaa; line-height: 1.5; }
+  .info-box code { color: #c9a84c; background: #2a2a4a; padding: 1px 5px; border-radius: 3px; }
+  .stats-table { max-width: 1100px; margin: 0 auto 20px; border-collapse: collapse; width: 100%; font-size: 0.82em; }
+  .stats-table th { background: #2a2a4a; color: #c9a84c; padding: 6px 10px; text-align: left; }
+  .stats-table td { padding: 5px 10px; border-bottom: 1px solid #2a2a4a; }
+  .stats-table tr:hover { background: #1e2d50; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+
+  /* Comparator */
+  .comparator { max-width: 1100px; margin: 30px auto; background: #16213e; border-radius: 10px; padding: 20px; }
+  .comparator h2 { color: #c9a84c; text-align: center; margin-bottom: 14px; font-size: 1.2em; }
+  .comp-row { display: flex; gap: 20px; flex-wrap: wrap; }
+  .comp-panel { flex: 1; min-width: 340px; background: #1a1a2e; border-radius: 8px; padding: 14px; }
+  .comp-panel h3 { color: #c9a84c; margin-bottom: 10px; font-size: 1em; }
+  .comp-panel label { display: block; color: #aaa; font-size: 0.82em; margin: 6px 0 2px; }
+  .comp-panel select, .comp-panel input {
+    width: 100%; padding: 6px 8px; background: #2a2a4a; border: 1px solid #444;
+    color: #e0e0e0; border-radius: 4px; font-size: 0.9em;
+  }
+  .comp-panel input:focus, .comp-panel select:focus { border-color: #c9a84c; outline: none; }
+  .dmg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .dmg-grid label { margin: 4px 0 1px; }
+  .dmg-grid input { width: 100%; }
+  .comp-btn {
+    display: block; margin: 16px auto 0; padding: 10px 30px; background: #c9a84c;
+    color: #1a1a2e; border: none; border-radius: 6px; font-weight: 700;
+    font-size: 1em; cursor: pointer; transition: background 0.15s;
+  }
+  .comp-btn:hover { background: #dbb85c; }
+  .comp-results { margin-top: 16px; }
+  .comp-results table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+  .comp-results th { background: #2a2a4a; color: #c9a84c; padding: 6px 10px; text-align: left; }
+  .comp-results td { padding: 6px 10px; border-bottom: 1px solid #2a2a4a; }
+  .comp-winner { color: #4ecdc4; font-weight: 700; }
+  .comp-loser { color: #888; }
+  .comp-bar-wrap { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .comp-bar { height: 22px; border-radius: 4px; transition: width 0.4s; min-width: 2px; }
+  .comp-bar-label { font-size: 0.8em; white-space: nowrap; }
+
+  /* Sortable DPS table */
+  .dps-section { max-width: 1100px; margin: 30px auto; }
+  .dps-section h2 { color: #c9a84c; text-align: center; margin-bottom: 4px; font-size: 1.2em; }
+  .dps-section .chart-desc { margin-bottom: 10px; }
+  .sort-table { max-width: 1100px; margin: 0 auto 20px; border-collapse: collapse; width: 100%; font-size: 0.82em; }
+  .sort-table th {
+    background: #2a2a4a; color: #c9a84c; padding: 8px 10px; text-align: left;
+    cursor: pointer; user-select: none; position: relative; white-space: nowrap;
+  }
+  .sort-table th:hover { background: #3a3a5a; }
+  .sort-table th .sort-arrow { margin-left: 4px; font-size: 0.7em; opacity: 0.4; }
+  .sort-table th.sort-active .sort-arrow { opacity: 1; color: #fff; }
+  .sort-table td { padding: 6px 10px; border-bottom: 1px solid #2a2a4a; }
+  .sort-table tr:hover { background: #1e2d50; }
+  .sort-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .dps-bar-cell { position: relative; }
+  .dps-bar-bg { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 3px; opacity: 0.25; }
+  .dps-bar-text { position: relative; z-index: 1; }
+
+  /* Tabs */
+  .tab-bar { display: flex; justify-content: center; gap: 4px; margin-bottom: 20px; }
+  .tab-bar button {
+    padding: 8px 20px; background: #2a2a4a; border: 2px solid #444; border-bottom: none;
+    border-radius: 8px 8px 0 0; color: #888; font-size: 0.9em; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .tab-bar button.tab-active { background: #16213e; color: #c9a84c; border-color: #c9a84c; }
+  .tab-bar button:hover { color: #c9a84c; }
+  .tab-panel { display: none; }
+  .tab-panel.tab-visible { display: block; }
+
+  /* Raw data tab */
+  .raw-table { max-width: 1100px; margin: 0 auto 20px; border-collapse: collapse; width: 100%; font-size: 0.75em; }
+  .raw-table th { background: #2a2a4a; color: #c9a84c; padding: 5px 8px; text-align: left; position: sticky; top: 0; }
+  .raw-table td { padding: 4px 8px; border-bottom: 1px solid #2a2a4a; font-variant-numeric: tabular-nums; }
+  .raw-table tr:hover { background: #1e2d50; }
+  .raw-table-wrap { max-height: 600px; overflow-y: auto; max-width: 1100px; margin: 0 auto 20px; border-radius: 8px; background: #16213e; }
+
+  /* Weapon DB */
+  .wdb { max-width: 1100px; margin: 0 auto; }
+  .wdb-form { background: #16213e; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .wdb-form h3 { color: #c9a84c; margin-bottom: 10px; }
+  .wdb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; }
+  .wdb-grid label { color: #aaa; font-size: 0.82em; display: block; margin-bottom: 2px; }
+  .wdb-grid input, .wdb-grid select {
+    width: 100%; padding: 5px 8px; background: #2a2a4a; border: 1px solid #444;
+    color: #e0e0e0; border-radius: 4px; font-size: 0.9em;
+  }
+  .wdb-grid input:focus, .wdb-grid select:focus { border-color: #c9a84c; outline: none; }
+  .wdb-actions { margin-top: 12px; display: flex; gap: 8px; justify-content: center; }
+  .wdb-actions button {
+    padding: 8px 20px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;
+    font-size: 0.9em; transition: background 0.15s;
+  }
+  .wdb-add { background: #c9a84c; color: #1a1a2e; }
+  .wdb-add:hover { background: #dbb85c; }
+  .wdb-del { background: #e74c3c; color: #fff; }
+  .wdb-del:hover { background: #c0392b; }
+  .wdb-table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+  .wdb-table th { background: #2a2a4a; color: #c9a84c; padding: 6px 10px; text-align: left; cursor: pointer; user-select: none; white-space: nowrap; }
+  .wdb-table th:hover { background: #3a3a5a; }
+  .wdb-table th .sort-arrow { margin-left: 4px; font-size: 0.7em; opacity: 0.4; }
+  .wdb-table th.sort-active .sort-arrow { opacity: 1; color: #fff; }
+  .wdb-table td { padding: 5px 10px; border-bottom: 1px solid #2a2a4a; }
+  .wdb-table tr:hover { background: #1e2d50; }
+  .wdb-table .del-btn { background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 2px 8px; cursor: pointer; font-size: 0.8em; }
+</style>
+</head>
+<body>
+
+<h1>Valheim Weapon Skill Scaling</h1>
+<p class="subtitle">Skill XP per hit = 1 &nbsp;|&nbsp; XP to next level = ((level+1)<sup>1.5</sup>)/2 + 0.5 &nbsp;|&nbsp; Damage mult = 0.5 + skill/200</p>
+
+<div class="tab-bar" id="tabBar">
+  <button class="tab-active" data-tab="analysis">Analysis</button>
+  <button data-tab="rawdata">Raw Data</button>
+  <button data-tab="weapondb">Weapon Database</button>
+</div>
+
+<!-- TAB 1: Analysis -->
+<div class="tab-panel tab-visible" id="tab-analysis">
+
+<div class="controls" id="controls"></div>
+
+<div class="chart-container">
+  <div class="chart-title">Baseline Sustained DPS Comparison</div>
+  <div class="chart-desc">Sustained DPS at vanilla base damage values. Sorted highest to lowest.</div>
+  <canvas id="chart1"></canvas>
+</div>
+
+<div class="chart-container">
+  <div class="chart-title">Skill Level vs Time (minutes of continuous attacking)</div>
+  <div class="chart-desc">Faster attack speed = more hits/sec = more XP/sec. Spear (1.47 hits/s) levels faster than Sword (1.22 hits/s) in real time.</div>
+  <canvas id="chart2"></canvas>
+</div>
+
+<div class="chart-container">
+  <div class="chart-title">Effective DPS vs Time (minutes of continuous attacking)</div>
+  <div class="chart-desc">Combines attack speed, base damage, chain MVs, and skill leveling rate to show actual DPS progression over a play session.</div>
+  <canvas id="chart3"></canvas>
+</div>
+
+<div class="info-box">
+  <strong>How to read these charts:</strong><br>
+  <b>Chart 1</b> — baseline sustained DPS ranking at vanilla damage values.<br>
+  <b>Chart 2</b> — faster weapons hit more often per second, gaining more XP in the same play time.<br>
+  <b>Chart 3</b> — how effective DPS grows over time as skill levels up. Faster-leveling weapons compound their advantage.
+</div>
+
+<div class="chart-title" style="margin-top:10px;">Time to Skill Milestones</div>
+<div class="chart-desc">Hits are identical for all weapons (1 XP/hit). Time = hits &times; (cycle_ms / hits_per_chain) per hit.</div>
+<table class="stats-table" id="statsTable">
+  <thead>
+    <tr>
+      <th></th><th>Weapon</th><th>Type</th><th>Avg Dmg/Hit</th><th>Hits/s</th>
+      <th>Hits to 25</th><th>Time to 25</th>
+      <th>Hits to 50</th><th>Time to 50</th>
+      <th>Hits to 75</th><th>Time to 75</th>
+      <th>Hits to 100</th><th>Time to 100</th>
+    </tr>
+  </thead>
+  <tbody id="statsBody"></tbody>
+</table>
+
+</div><!-- end tab-analysis -->
+
+<!-- TAB 2: Raw Data -->
+<div class="tab-panel" id="tab-rawdata">
+  <div class="chart-title" style="margin-top:10px;">Attack Speed Log</div>
+  <div class="chart-desc">Raw timing data from attack_speed_log.csv</div>
+  <div class="raw-table-wrap" id="rawSpeedWrap"></div>
+
+  <div class="chart-title" style="margin-top:20px;">Weapon DPS Baseline</div>
+  <div class="chart-desc">Baseline DPS values from weapon_dps_baseline.csv</div>
+  <div class="raw-table-wrap" id="rawBaselineWrap"></div>
+</div>
+
+<!-- TAB 3: Weapon Database -->
+<div class="tab-panel" id="tab-weapondb">
+  <div class="wdb">
+    <div class="chart-title" style="margin-top:10px;">Game Weapons (256 from wackyDB)</div>
+    <div style="display:flex;gap:10px;max-width:1100px;margin:8px auto 12px;flex-wrap:wrap;align-items:center;">
+      <input type="text" id="wdb_search" placeholder="Search by name..." style="flex:1;min-width:200px;padding:6px 10px;background:#2a2a4a;border:1px solid #444;color:#e0e0e0;border-radius:4px;font-size:0.9em;">
+      <select id="wdb_filter_skill" style="padding:6px 8px;background:#2a2a4a;border:1px solid #444;color:#e0e0e0;border-radius:4px;font-size:0.9em;">
+        <option value="">All Skill Types</option>
+      </select>
+      <select id="wdb_filter_type" style="padding:6px 8px;background:#2a2a4a;border:1px solid #444;color:#e0e0e0;border-radius:4px;font-size:0.9em;">
+        <option value="">All Weapon Types</option>
+        <option value="OneHandedWeapon">One-Handed</option>
+        <option value="TwoHandedWeapon">Two-Handed</option>
+      </select>
+      <!-- sort is now via clickable column headers -->
+      <span id="wdb_count" style="color:#888;font-size:0.82em;"></span>
+    </div>
+    <div class="raw-table-wrap" style="max-height:700px;">
+      <table class="wdb-table" id="wdbGameTable">
+        <thead>
+          <tr id="wdbGameHead"></tr>
+        </thead>
+        <tbody id="wdbGameBody"></tbody>
+      </table>
+    </div>
+
+    <!-- DB Weapon Comparator -->
+    <div class="comparator" style="margin-top:20px;">
+      <h2>DB Weapon Comparator</h2>
+      <p style="text-align:center;color:#888;font-size:0.82em;margin-bottom:14px;">
+        Select two weapons from the database to compare. Same skill type = shared skill level.
+      </p>
+      <div class="comp-row">
+        <div class="comp-panel">
+          <h3>Weapon A</h3>
+          <label>Search &amp; Select</label>
+          <input type="text" id="dbcA_search" placeholder="Type to filter..." oninput="filterDbcDropdown('A')">
+          <select id="dbcA_select" size="6" style="margin-top:4px;height:auto;"></select>
+          <div id="dbcA_info" style="margin-top:8px;font-size:0.82em;color:#aaa;"></div>
+        </div>
+        <div class="comp-panel">
+          <h3>Weapon B</h3>
+          <label>Search &amp; Select</label>
+          <input type="text" id="dbcB_search" placeholder="Type to filter..." oninput="filterDbcDropdown('B')">
+          <select id="dbcB_select" size="6" style="margin-top:4px;height:auto;"></select>
+          <div id="dbcB_info" style="margin-top:8px;font-size:0.82em;color:#aaa;"></div>
+        </div>
+      </div>
+      <label style="display:block;text-align:center;color:#aaa;font-size:0.82em;margin-top:10px;">
+        Total Damage Dealt (for skill level calc)
+        <input type="number" id="dbcDealt" value="5000" min="0" step="100" style="width:120px;padding:4px 8px;background:#2a2a4a;border:1px solid #444;color:#e0e0e0;border-radius:4px;margin-left:8px;">
+      </label>
+      <button class="comp-btn" onclick="runDbComparison()">Compare</button>
+      <div class="comp-results" id="dbcResults"></div>
+    </div>
+
+    <div class="wdb-form" style="margin-top:20px;">
+      <h3>Add Custom Weapon</h3>
+      <div class="wdb-grid">
+        <div><label>Name</label><input type="text" id="wdb_name" placeholder="e.g. Iron Sword"></div>
+        <div><label>Animation Type</label>
+          <select id="wdb_anim">
+            <option value="knife_stab">Knife</option>
+            <option value="swing_longsword">Sword/Mace</option>
+            <option value="spear_poke">Spear</option>
+            <option value="swing_axe">Axe</option>
+            <option value="unarmed_attack">Knuckles</option>
+            <option value="atgeir_attack">Atgeir</option>
+            <option value="battleaxe_attack">Greataxe</option>
+            <option value="greatsword">Greatsword</option>
+            <option value="dual_knives">Dual Knives</option>
+            <option value="dualaxes">Dual Axes</option>
+          </select>
+        </div>
+        <div><label>Tier / Biome</label><input type="text" id="wdb_tier" placeholder="e.g. Meadows, Black Forest"></div>
+        <div><label>Slash</label><input type="number" id="wdb_slash" value="0" min="0"></div>
+        <div><label>Pierce</label><input type="number" id="wdb_pierce" value="0" min="0"></div>
+        <div><label>Blunt</label><input type="number" id="wdb_blunt" value="0" min="0"></div>
+        <div><label>Fire</label><input type="number" id="wdb_fire" value="0" min="0"></div>
+        <div><label>Frost</label><input type="number" id="wdb_frost" value="0" min="0"></div>
+        <div><label>Lightning</label><input type="number" id="wdb_lightning" value="0" min="0"></div>
+        <div><label>Poison</label><input type="number" id="wdb_poison" value="0" min="0"></div>
+        <div><label>Spirit</label><input type="number" id="wdb_spirit" value="0" min="0"></div>
+      </div>
+      <div class="wdb-actions">
+        <button class="wdb-add" onclick="addWeaponDB()">Add Weapon</button>
+        <button class="wdb-del" onclick="clearWeaponDB()">Clear All Custom</button>
+      </div>
+    </div>
+    <div class="chart-title">Custom Weapons</div>
+    <div class="chart-desc">Stored in browser localStorage. Persists between sessions.</div>
+    <table class="wdb-table">
+      <thead>
+        <tr><th>Name</th><th>Animation</th><th>Tier</th><th>Slash</th><th>Pierce</th><th>Blunt</th><th>Fire</th><th>Frost</th><th>Lightning</th><th>Poison</th><th>Spirit</th><th>Total/Hit</th><th>Sustained DPS</th><th></th></tr>
+      </thead>
+      <tbody id="wdbBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const weapons = [
+  // chainMVs: per-hit multipliers applied to base_dmg. Chain 2 = 2x for most, chain 3 = 2x for dual axes
+  { name: "Knife",       baseDmg: 10, chainMVs: [1,2,1], cycleMs: 1739, type: "1H", color: "#ff6b6b" },
+  { name: "Sword",       baseDmg: 15, chainMVs: [1,2,1], cycleMs: 2460, type: "1H", color: "#4ecdc4" },
+  { name: "Mace",        baseDmg: 16, chainMVs: [1,2,1], cycleMs: 2460, type: "1H", color: "#45b7d1" },
+  { name: "Spear",       baseDmg: 20, chainMVs: [1],     cycleMs: 681,  type: "1H", color: "#96ceb4" },
+  { name: "Axe",         baseDmg: 20, chainMVs: [1,2,1], cycleMs: 2579, type: "1H", color: "#feca57" },
+  { name: "Knuckles",    baseDmg: 6,  chainMVs: [1,2],   cycleMs: 1480, type: "1H", color: "#ff9ff3" },
+  { name: "Atgeir",      baseDmg: 25, chainMVs: [1,2,1], cycleMs: 2979, type: "2H", color: "#54a0ff" },
+  { name: "Greataxe",    baseDmg: 25, chainMVs: [1,2,1], cycleMs: 3222, type: "2H", color: "#5f27cd" },
+  { name: "Greatsword",  baseDmg: 25, chainMVs: [1,2,1], cycleMs: 3439, type: "2H", color: "#01a3a4" },
+  { name: "Dual Knives", baseDmg: 24, chainMVs: [1,2,1], cycleMs: 1720, type: "2H", color: "#f368e0" },
+  { name: "Dual Axes",   baseDmg: 20, chainMVs: [1,1,1,1,2,2], cycleMs: 3579, type: "2H", color: "#ff9f43" },
+];
+
+// Derived stats
+weapons.forEach(w => {
+  w.hits = w.chainMVs.length;
+  w.rawChainDmg = w.chainMVs.reduce((s, mv) => s + w.baseDmg * mv, 0);
+  w.avgDmgPerHit = w.rawChainDmg / w.hits;
+  w.hitsPerSec = w.hits / (w.cycleMs / 1000);
+  w.sustainedDpsRaw = w.rawChainDmg / (w.cycleMs / 1000);
+  // Per-hit damage array for simulation
+  w.hitDmgs = w.chainMVs.map(mv => w.baseDmg * mv);
+  w.visible = true;
+});
+
+// Skill XP system
+function xpToNextLevel(level) {
+  return Math.pow(level + 1, 1.5) / 2 + 0.5;
+}
+
+// Precompute cumulative XP thresholds
+const maxLevel = 100;
+const cumulativeXp = [0]; // cumulativeXp[L] = total XP needed to reach level L
+for (let l = 0; l < maxLevel; l++) {
+  cumulativeXp.push(cumulativeXp[l] + xpToNextLevel(l));
+}
+
+function skillMultiplier(skill) {
+  return 0.5 + skill / 200;
+}
+
+// Chart 1: Bar chart of baseline sustained DPS, sorted
+function buildChart1Data() {
+  const visible = weapons.filter(w => w.visible);
+  const sorted = [...visible].sort((a, b) => b.sustainedDpsRaw - a.sustainedDpsRaw);
+  return {
+    labels: sorted.map(w => w.name),
+    datasets: [{
+      data: sorted.map(w => w.sustainedDpsRaw),
+      backgroundColor: sorted.map(w => w.color + 'cc'),
+      borderColor: sorted.map(w => w.color),
+      borderWidth: 2,
+    }]
+  };
+}
+
+// Simulate a weapon's skill progression over time (hit by hit)
+// Returns array of { timeMin, skill, effDps } at each level-up
+function simulateProgression(w) {
+  const secPerHit = (w.cycleMs / 1000) / w.hits;
+  const points = [{ timeMin: 0, skill: 0, effDps: w.sustainedDpsRaw * skillMultiplier(0) }];
+  let skill = 0, xp = 0, xpNeeded = xpToNextLevel(0);
+  let totalHits = 0, chainIdx = 0;
+
+  while (skill < maxLevel) {
+    totalHits++;
+    chainIdx = (chainIdx + 1) % w.hits;
+    xp++;
+    if (xp >= xpNeeded) {
+      skill++;
+      xp = 0;
+      xpNeeded = xpToNextLevel(skill);
+      const timeMin = (totalHits * secPerHit) / 60;
+      const effDps = w.sustainedDpsRaw * skillMultiplier(skill);
+      points.push({ timeMin, skill, effDps });
+    }
+  }
+  return points;
+}
+
+// Chart 2: Skill Level vs Time
+function buildChart2Data() {
+  const datasets = weapons.map(w => {
+    const prog = simulateProgression(w);
+    return {
+      label: w.name,
+      data: prog.map(p => ({ x: p.timeMin, y: p.skill })),
+      borderColor: w.color,
+      backgroundColor: w.color + '33',
+      borderWidth: 2,
+      pointRadius: 0,
+      tension: 0.3,
+      hidden: !w.visible,
+    };
+  });
+  return { datasets };
+}
+
+// Resample progression data onto uniform time steps for clean tooltips
+function resampleProgression(prog, key, numSteps) {
+  if (prog.length === 0) return [];
+  const maxTime = prog[prog.length - 1].timeMin;
+  const step = maxTime / numSteps;
+  const points = [];
+  let pi = 0;
+  for (let i = 0; i <= numSteps; i++) {
+    const t = i * step;
+    // Advance to the last point at or before time t
+    while (pi < prog.length - 1 && prog[pi + 1].timeMin <= t) pi++;
+    points.push({ x: parseFloat(t.toFixed(2)), y: prog[pi][key] });
+  }
+  return points;
+}
+
+// Chart 3: Effective DPS vs Time (resampled to avoid double entries)
+function buildChart3Data() {
+  const datasets = weapons.map(w => {
+    const prog = simulateProgression(w);
+    const resampled = resampleProgression(prog, 'effDps', 200);
+    return {
+      label: w.name,
+      data: resampled,
+      borderColor: w.color,
+      backgroundColor: w.color + '33',
+      borderWidth: 2,
+      pointRadius: 0,
+      tension: 0.3,
+      hidden: !w.visible,
+    };
+  });
+  return { datasets };
+}
+
+// Build controls
+const controlsDiv = document.getElementById('controls');
+
+// Group buttons
+const groupDiv = document.createElement('div');
+groupDiv.className = 'group-btns';
+['All', 'None', '1H Only', '2H Only'].forEach(label => {
+  const btn = document.createElement('button');
+  btn.textContent = label;
+  btn.onclick = () => {
+    weapons.forEach(w => {
+      if (label === 'All') w.visible = true;
+      else if (label === 'None') w.visible = false;
+      else if (label === '1H Only') w.visible = w.type === '1H';
+      else if (label === '2H Only') w.visible = w.type === '2H';
+    });
+    syncAll();
+  };
+  groupDiv.appendChild(btn);
+});
+controlsDiv.appendChild(groupDiv);
+
+// Weapon toggle buttons
+weapons.forEach((w, i) => {
+  const btn = document.createElement('button');
+  btn.textContent = `${w.name} (${w.type})`;
+  btn.style.borderColor = w.color;
+  btn.dataset.idx = i;
+  btn.classList.toggle('active', w.visible);
+  if (w.visible) btn.style.background = w.color + 'cc';
+  btn.onclick = () => {
+    w.visible = !w.visible;
+    syncAll();
+  };
+  controlsDiv.appendChild(btn);
+});
+
+function syncButtons() {
+  const btns = controlsDiv.querySelectorAll('button[data-idx]');
+  btns.forEach(btn => {
+    const w = weapons[btn.dataset.idx];
+    btn.classList.toggle('active', w.visible);
+    btn.style.background = w.visible ? w.color + 'cc' : '';
+  });
+}
+
+// Charts
+const chartOpts = (yLabel, xLabel) => ({
+  responsive: true,
+  interaction: { mode: 'index', intersect: false },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: ctx => `${ctx.dataset.label}: ${typeof ctx.parsed.y === 'number' ? ctx.parsed.y.toFixed(1) : ctx.parsed.y}`
+      }
+    }
+  },
+  scales: {
+    x: {
+      title: { display: true, text: xLabel, color: '#aaa' },
+      ticks: { color: '#888' },
+      grid: { color: '#2a2a4a' }
+    },
+    y: {
+      title: { display: true, text: yLabel, color: '#aaa' },
+      ticks: { color: '#888' },
+      grid: { color: '#2a2a4a' }
+    }
+  }
+});
+
+const chart1 = new Chart(document.getElementById('chart1'), {
+  type: 'bar',
+  data: buildChart1Data(),
+  options: {
+    responsive: true,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `${ctx.parsed.x.toFixed(1)} DPS`
+        }
+      }
+    },
+    scales: {
+      x: {
+        title: { display: true, text: 'Sustained DPS', color: '#aaa' },
+        ticks: { color: '#888' },
+        grid: { color: '#2a2a4a' },
+        beginAtZero: true
+      },
+      y: {
+        ticks: { color: '#e0e0e0', font: { weight: '600' } },
+        grid: { display: false }
+      }
+    }
+  }
+});
+
+const timeChartOpts = (yLabel, yFormat) => ({
+  responsive: true,
+  interaction: { mode: 'x', intersect: false },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      mode: 'x',
+      intersect: false,
+      callbacks: {
+        title: ctx => `${ctx[0].parsed.x.toFixed(1)} minutes`,
+        label: ctx => {
+          const val = ctx.parsed.y;
+          return `${ctx.dataset.label}: ${yFormat === 'int' ? Math.round(val) : val.toFixed(1)}`;
+        }
+      }
+    }
+  },
+  scales: {
+    x: {
+      type: 'linear',
+      title: { display: true, text: 'Time (minutes)', color: '#aaa' },
+      ticks: { color: '#888' },
+      grid: { color: '#2a2a4a' }
+    },
+    y: {
+      title: { display: true, text: yLabel, color: '#aaa' },
+      ticks: { color: '#888' },
+      grid: { color: '#2a2a4a' },
+    }
+  }
+});
+
+const chart2 = new Chart(document.getElementById('chart2'), {
+  type: 'line',
+  data: buildChart2Data(),
+  options: {
+    responsive: true,
+    aspectRatio: 1.4,
+    interaction: { mode: 'x', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        mode: 'x',
+        intersect: false,
+        callbacks: {
+          title: ctx => `${ctx[0].parsed.x.toFixed(1)} minutes`,
+          label: ctx => `${ctx.dataset.label}: Skill ${Math.round(ctx.parsed.y)}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        type: 'linear',
+        title: { display: true, text: 'Time (minutes)', color: '#aaa' },
+        ticks: { color: '#888', stepSize: 30 },
+        grid: { color: '#2a2a4a' }
+      },
+      y: {
+        title: { display: true, text: 'Skill Level', color: '#aaa' },
+        ticks: { color: '#888', stepSize: 5 },
+        grid: { color: '#2a2a4a' },
+        min: 0, max: 100
+      }
+    }
+  }
+});
+
+const chart3 = new Chart(document.getElementById('chart3'), {
+  type: 'line',
+  data: buildChart3Data(),
+  options: timeChartOpts('Effective DPS (sustained)', 'dps')
+});
+
+function syncAll() {
+  syncButtons();
+  chart1.data = buildChart1Data();
+  chart1.update();
+  chart2.data = buildChart2Data();
+  chart2.update();
+  chart3.data = buildChart3Data();
+  chart3.update();
+  buildTable();
+}
+
+// Precompute cumulative hits to each milestone
+const milestones = [25, 50, 75, 100];
+const hitsToMilestone = {};
+milestones.forEach(m => {
+  let total = 0;
+  for (let l = 0; l < m; l++) total += xpToNextLevel(l);
+  hitsToMilestone[m] = Math.ceil(total);
+});
+
+function formatTime(seconds) {
+  if (seconds < 60) return seconds.toFixed(1) + 's';
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  if (m < 60) return m + 'm ' + s + 's';
+  const h = Math.floor(m / 60);
+  const rm = m % 60;
+  return h + 'h ' + rm + 'm';
+}
+
+// Stats table — sorted fastest to slowest (by time to skill 100)
+function buildTable() {
+  const tbody = document.getElementById('statsBody');
+  tbody.innerHTML = '';
+  const visible = weapons.filter(w => w.visible);
+  // Sort by time to skill 100 (fastest first = lowest secPerHit)
+  visible.sort((a, b) => {
+    const aTime = (a.cycleMs / 1000) / a.hits;
+    const bTime = (b.cycleMs / 1000) / b.hits;
+    return aTime - bTime;
+  });
+  visible.forEach(w => {
+    const secPerHit = (w.cycleMs / 1000) / w.hits;
+    const tr = document.createElement('tr');
+    let cells = `
+      <td><span class="swatch" style="background:${w.color}"></span></td>
+      <td>${w.name}</td>
+      <td>${w.type}</td>
+      <td>${w.avgDmgPerHit.toFixed(1)}</td>
+      <td>${w.hitsPerSec.toFixed(2)}</td>
+    `;
+    milestones.forEach(m => {
+      const hits = hitsToMilestone[m];
+      const time = hits * secPerHit;
+      cells += `<td>${hits.toLocaleString()}</td><td>${formatTime(time)}</td>`;
+    });
+    tr.innerHTML = cells;
+    tbody.appendChild(tr);
+  });
+}
+buildTable();
+
+// ── Custom Weapon Comparator ──
+const dmgTypes = ['Slash','Pierce','Blunt','Fire','Frost','Lightning','Poison','Spirit'];
+const weaponTemplates = weapons.map(w => ({
+  name: w.name, hits: w.hits, cycleMs: w.cycleMs, type: w.type,
+  mvRatio: w.rawChainDmg / (w.rawChainDmg / w.hits * w.hits), // always 1 for avg, we need chain mult
+  chainMult: w.rawChainDmg / (w.avgDmgPerHit * w.hits) * w.hits / w.hits, // =1, let me fix
+}));
+
+function buildCompPanel(id, label) {
+  const options = weapons.map(w => `<option value="${w.name}">${w.name} (${w.type})</option>`).join('');
+  const dmgInputs = dmgTypes.map(t =>
+    `<label>${t}</label><input type="number" id="${id}_${t.toLowerCase()}" value="0" min="0" step="1">`
+  ).join('');
+  return `
+    <div class="comp-panel">
+      <h3>${label}</h3>
+      <label>Weapon Type (determines attack speed)</label>
+      <select id="${id}_type">${options}</select>
+      <label style="margin-top:10px;color:#c9a84c;">Damage Per Hit</label>
+      <div class="dmg-grid">${dmgInputs}</div>
+      <label>Total Damage Dealt</label>
+      <input type="number" id="${id}_dealt" value="5000" min="0" step="100">
+    </div>
+  `;
+}
+
+// Insert comparator HTML
+const compSection = document.createElement('div');
+compSection.innerHTML = `
+  <div class="comparator">
+    <h2>Custom Weapon Comparator</h2>
+    <p style="text-align:center;color:#888;font-size:0.82em;margin-bottom:14px;">
+      Pick weapon types for attack speed, enter per-hit damage by type, and total damage dealt.<br>
+      Calculates skill level from hits needed to deal that damage, then compares effective DPS.
+    </p>
+    <div class="comp-row">
+      ${buildCompPanel('wA', 'Weapon A')}
+      ${buildCompPanel('wB', 'Weapon B')}
+    </div>
+    <button class="comp-btn" onclick="runComparison()">Compare</button>
+    <div class="comp-results" id="compResults"></div>
+  </div>
+`;
+document.body.appendChild(compSection);
+
+function simulateWeapon(id) {
+  const wName = document.getElementById(id + '_type').value;
+  const w = weapons.find(x => x.name === wName);
+  const targetDmg = parseFloat(document.getElementById(id + '_dealt').value) || 0;
+
+  // Sum per-hit base damage across all types
+  let baseDmgPerHit = 0;
+  const breakdown = {};
+  dmgTypes.forEach(t => {
+    const v = parseFloat(document.getElementById(id + '_' + t.toLowerCase()).value) || 0;
+    breakdown[t] = v;
+    baseDmgPerHit += v;
+  });
+
+  // Build per-hit damage array using the weapon's chain MVs
+  const hitDmgs = w.chainMVs.map(mv => baseDmgPerHit * mv);
+  const effChainDmg = hitDmgs.reduce((s, d) => s + d, 0);
+  const effDmgBase = effChainDmg / w.hits; // avg for display
+
+  // Simulate hit by hit cycling through chain
+  let skill = 0;
+  let xp = 0;
+  let xpNeeded = xpToNextLevel(0);
+  let cumDmg = 0;
+  let totalHits = 0;
+  let chainIdx = 0;
+
+  if (baseDmgPerHit <= 0 || targetDmg <= 0) {
+    return { wName, w, skill: 0, totalHits: 0, cumDmg: 0, effDps: 0, baseDmgPerHit, effDmgBase, breakdown };
+  }
+
+  while (cumDmg < targetDmg && skill < 100) {
+    const hitDmg = hitDmgs[chainIdx] * skillMultiplier(skill);
+    cumDmg += hitDmg;
+    totalHits++;
+    chainIdx = (chainIdx + 1) % w.hits;
+    xp++;
+    if (xp >= xpNeeded && skill < 100) {
+      skill++;
+      xp = 0;
+      xpNeeded = xpToNextLevel(skill);
+    }
+  }
+
+  // If we haven't hit target yet at skill 100, keep going
+  while (cumDmg < targetDmg) {
+    const hitDmg = hitDmgs[chainIdx] * skillMultiplier(100);
+    cumDmg += hitDmg;
+    totalHits++;
+    chainIdx = (chainIdx + 1) % w.hits;
+  }
+
+  const secPerHit = (w.cycleMs / 1000) / w.hits;
+  const totalTime = totalHits * secPerHit;
+  // Current effective DPS = chain dmg with skill mult / cycle time
+  const currentDps = effChainDmg * skillMultiplier(skill) / (w.cycleMs / 1000);
+
+  // DPS breakdown by type (proportional to their share of base damage)
+  const dpsBreakdown = {};
+  dmgTypes.forEach(t => {
+    if (breakdown[t] > 0) {
+      const ratio = breakdown[t] / baseDmgPerHit;
+      dpsBreakdown[t] = currentDps * ratio;
+    }
+  });
+
+  return { wName, w, skill, totalHits, cumDmg, totalTime, currentDps, baseDmgPerHit, effDmgBase, breakdown, dpsBreakdown, secPerHit };
+}
+
+function recalcDps(sim, skill) {
+  const w = sim.w;
+  const effChainDmg = w.chainMVs.reduce((s, mv) => s + sim.baseDmgPerHit * mv, 0);
+  sim.skill = skill;
+  sim.currentDps = effChainDmg * skillMultiplier(skill) / (w.cycleMs / 1000);
+  // Recalc breakdown
+  sim.dpsBreakdown = {};
+  dmgTypes.forEach(t => {
+    if (sim.breakdown[t] > 0) {
+      const ratio = sim.breakdown[t] / sim.baseDmgPerHit;
+      sim.dpsBreakdown[t] = sim.currentDps * ratio;
+    }
+  });
+}
+
+function runComparison() {
+  const a = simulateWeapon('wA');
+  const b = simulateWeapon('wB');
+  const resultsDiv = document.getElementById('compResults');
+
+  // Same weapon type = same skill (they'd be leveling the same skill tree)
+  const sameWeapon = a.wName === b.wName;
+  if (sameWeapon) {
+    const sharedSkill = Math.max(a.skill, b.skill);
+    recalcDps(a, sharedSkill);
+    recalcDps(b, sharedSkill);
+  }
+
+  const maxDps = Math.max(a.currentDps || 1, b.currentDps || 1);
+  const aWins = a.currentDps >= b.currentDps;
+
+  function dpsBar(val, color, max) {
+    const pct = (val / max) * 100;
+    return `<div class="comp-bar" style="width:${pct}%;background:${color};"></div>
+            <span class="comp-bar-label">${val.toFixed(1)} DPS</span>`;
+  }
+
+  function breakdownStr(sim) {
+    if (!sim.dpsBreakdown) return '-';
+    return Object.entries(sim.dpsBreakdown)
+      .filter(([,v]) => v > 0)
+      .map(([t,v]) => `${v.toFixed(1)} ${t}`)
+      .join(' + ');
+  }
+
+  function dmgInputStr(sim) {
+    return Object.entries(sim.breakdown)
+      .filter(([,v]) => v > 0)
+      .map(([t,v]) => `${v} ${t}`)
+      .join(' + ');
+  }
+
+  resultsDiv.innerHTML = `
+    <table>
+      <thead>
+        <tr><th></th><th class="${aWins ? 'comp-winner' : 'comp-loser'}">${a.wName} (A)</th><th class="${!aWins ? 'comp-winner' : 'comp-loser'}">${b.wName} (B)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Base Dmg/Hit</td><td>${dmgInputStr(a)} = ${a.baseDmgPerHit}</td><td>${dmgInputStr(b)} = ${b.baseDmgPerHit}</td></tr>
+        <tr><td>Eff Avg Dmg/Hit (w/ chain MV)</td><td>${a.effDmgBase.toFixed(1)}</td><td>${b.effDmgBase.toFixed(1)}</td></tr>
+        <tr><td>Hits/sec</td><td>${a.w.hitsPerSec.toFixed(2)}</td><td>${b.w.hitsPerSec.toFixed(2)}</td></tr>
+        <tr><td>Damage Dealt</td><td>${Math.round(a.cumDmg).toLocaleString()}</td><td>${Math.round(b.cumDmg).toLocaleString()}</td></tr>
+        <tr><td>Total Hits</td><td>${a.totalHits.toLocaleString()}</td><td>${b.totalHits.toLocaleString()}</td></tr>
+        <tr><td>Time Spent Attacking</td><td>${a.totalTime ? formatTime(a.totalTime) : '-'}</td><td>${b.totalTime ? formatTime(b.totalTime) : '-'}</td></tr>
+        <tr><td>Skill Level Reached</td>
+          <td class="${a.skill > b.skill ? 'comp-winner' : ''}">${a.skill}</td>
+          <td class="${b.skill > a.skill ? 'comp-winner' : ''}">${b.skill}</td>
+        </tr>
+        <tr><td>Skill Multiplier</td><td>×${skillMultiplier(a.skill).toFixed(3)}</td><td>×${skillMultiplier(b.skill).toFixed(3)}</td></tr>
+        <tr><td>Effective DPS @ Skill</td>
+          <td class="${aWins ? 'comp-winner' : 'comp-loser'}">${a.currentDps.toFixed(1)}</td>
+          <td class="${!aWins ? 'comp-winner' : 'comp-loser'}">${b.currentDps.toFixed(1)}</td>
+        </tr>
+        <tr><td>DPS Breakdown</td><td>${breakdownStr(a)}</td><td>${breakdownStr(b)}</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;">
+      <div class="comp-bar-wrap">
+        <span style="width:70px;text-align:right;font-size:0.82em;">${a.wName}</span>
+        ${dpsBar(a.currentDps, '#ff6b6b', maxDps)}
+      </div>
+      <div class="comp-bar-wrap">
+        <span style="width:70px;text-align:right;font-size:0.82em;">${b.wName}</span>
+        ${dpsBar(b.currentDps, '#54a0ff', maxDps)}
+      </div>
+    </div>
+    <p style="color:#888;font-size:0.78em;margin-top:10px;text-align:center;">
+      ${a.currentDps === b.currentDps ? 'Tied!' :
+        `${aWins ? a.wName : b.wName} wins by ${Math.abs(a.currentDps - b.currentDps).toFixed(1)} DPS
+        (${((Math.max(a.currentDps, b.currentDps) / Math.min(a.currentDps, b.currentDps) - 1) * 100).toFixed(1)}% more)`}
+      ${sameWeapon ? ' — same weapon type, shared skill level ' + a.skill :
+        (a.skill !== b.skill ? ` — ${a.wName} skill ${a.skill} vs ${b.wName} skill ${b.skill}` : ' — both at skill ' + a.skill)}
+    </p>
+  `;
+}
+
+// ── Sortable Baseline DPS Table ──
+const dpsSection = document.createElement('div');
+dpsSection.className = 'dps-section';
+dpsSection.innerHTML = `
+  <h2>Baseline DPS Reference</h2>
+  <p class="chart-desc">Click any column header to sort. All values from weapon_dps_baseline.csv.</p>
+  <table class="sort-table" id="dpsTable">
+    <thead><tr id="dpsHead"></tr></thead>
+    <tbody id="dpsBody"></tbody>
+  </table>
+`;
+document.getElementById('tab-analysis').appendChild(dpsSection);
+
+const dpsCols = [
+  { key: 'color',      label: '',                type: 'swatch' },
+  { key: 'name',       label: 'Weapon',          type: 'str' },
+  { key: 'wtype',      label: 'Type',            type: 'str' },
+  { key: 'baseDmg',    label: 'Base Dmg',        type: 'num' },
+  { key: 'dmgType',    label: 'Dmg Type',        type: 'str' },
+  { key: 'hitsChain',  label: 'Hits/Chain',      type: 'num' },
+  { key: 'mvChain',    label: 'MV/Chain',        type: 'str' },
+  { key: 'rawChain',   label: 'Raw Dmg/Chain',   type: 'num' },
+  { key: 'cycleMs',    label: 'Cycle (ms)',       type: 'num' },
+  { key: 'burstMs',    label: 'Burst (ms)',       type: 'num' },
+  { key: 'hitsPerSec', label: 'Hits/s',          type: 'num' },
+  { key: 'sustainDps', label: 'Sustained DPS',   type: 'num' },
+  { key: 'burstDps',   label: 'Burst DPS',       type: 'num' },
+  { key: 'dpsSkill0',  label: 'DPS @ Skill 0',   type: 'num' },
+  { key: 'dpsSkill25', label: 'DPS @ Skill 25',  type: 'num' },
+  { key: 'dpsSkill50', label: 'DPS @ Skill 50',  type: 'num' },
+  { key: 'dpsSkill100',label: 'DPS @ Skill 100', type: 'num' },
+];
+
+// Raw CSV data embedded for the table
+const baselineData = [
+  { name:'Knife',       wtype:'1H', baseDmg:10, dmgType:'Slash+Pierce', hitsChain:3, mvChain:'4x', rawChain:40,  cycleMs:1739, burstMs:1198 },
+  { name:'Sword',       wtype:'1H', baseDmg:15, dmgType:'Slash',        hitsChain:3, mvChain:'4x', rawChain:60,  cycleMs:2460, burstMs:1442 },
+  { name:'Mace',        wtype:'1H', baseDmg:16, dmgType:'Blunt',        hitsChain:3, mvChain:'4x', rawChain:64,  cycleMs:2460, burstMs:1442 },
+  { name:'Spear',       wtype:'1H', baseDmg:20, dmgType:'Pierce',       hitsChain:1, mvChain:'1x', rawChain:20,  cycleMs:681,  burstMs:681  },
+  { name:'Axe',         wtype:'1H', baseDmg:20, dmgType:'Slash',        hitsChain:3, mvChain:'4x', rawChain:80,  cycleMs:2579, burstMs:1658 },
+  { name:'Knuckles',    wtype:'1H', baseDmg:6,  dmgType:'Slash',        hitsChain:2, mvChain:'3x', rawChain:18,  cycleMs:1480, burstMs:802  },
+  { name:'Atgeir',      wtype:'2H', baseDmg:25, dmgType:'Pierce',       hitsChain:3, mvChain:'4x', rawChain:100, cycleMs:2979, burstMs:2061 },
+  { name:'Greataxe',    wtype:'2H', baseDmg:25, dmgType:'Slash',        hitsChain:3, mvChain:'4x', rawChain:100, cycleMs:3222, burstMs:2344 },
+  { name:'Greatsword',  wtype:'2H', baseDmg:25, dmgType:'Slash',        hitsChain:3, mvChain:'4x', rawChain:100, cycleMs:3439, burstMs:1797 },
+  { name:'Dual Knives', wtype:'2H', baseDmg:24, dmgType:'Slash+Pierce', hitsChain:3, mvChain:'4x', rawChain:96,  cycleMs:1720, burstMs:979  },
+  { name:'Dual Axes',   wtype:'2H', baseDmg:20, dmgType:'Slash',        hitsChain:6, mvChain:'8x', rawChain:160, cycleMs:3579, burstMs:2600 },
+];
+
+// Compute derived columns
+baselineData.forEach(d => {
+  const w = weapons.find(x => x.name === d.name);
+  d.color = w ? w.color : '#888';
+  d.hitsPerSec = d.hitsChain / (d.cycleMs / 1000);
+  d.sustainDps = d.rawChain / (d.cycleMs / 1000);
+  d.burstDps = d.rawChain / (d.burstMs / 1000);
+  d.dpsSkill0 = d.sustainDps * skillMultiplier(0);
+  d.dpsSkill25 = d.sustainDps * skillMultiplier(25);
+  d.dpsSkill50 = d.sustainDps * skillMultiplier(50);
+  d.dpsSkill100 = d.sustainDps * skillMultiplier(100);
+});
+
+let sortKey = 'sustainDps';
+let sortAsc = false;
+
+function renderDpsTable() {
+  // Header
+  const headRow = document.getElementById('dpsHead');
+  headRow.innerHTML = dpsCols.map(c => {
+    const active = sortKey === c.key;
+    const arrow = c.type === 'swatch' ? '' :
+      `<span class="sort-arrow">${active ? (sortAsc ? '▲' : '▼') : '⇅'}</span>`;
+    return `<th class="${active ? 'sort-active' : ''}" data-key="${c.key}">${c.label}${arrow}</th>`;
+  }).join('');
+
+  // Sort data
+  const sorted = [...baselineData].sort((a, b) => {
+    const col = dpsCols.find(c => c.key === sortKey);
+    let va = a[sortKey], vb = b[sortKey];
+    if (col && col.type === 'str') {
+      va = String(va).toLowerCase(); vb = String(vb).toLowerCase();
+      return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    }
+    va = parseFloat(va) || 0; vb = parseFloat(vb) || 0;
+    return sortAsc ? va - vb : vb - va;
+  });
+
+  // Find max sustained DPS for bar sizing
+  const maxSustain = Math.max(...baselineData.map(d => d.sustainDps));
+
+  const tbody = document.getElementById('dpsBody');
+  tbody.innerHTML = sorted.map(d => {
+    const barPct = (d.sustainDps / maxSustain * 100).toFixed(0);
+    return `<tr>
+      <td><span class="swatch" style="background:${d.color}"></span></td>
+      <td>${d.name}</td>
+      <td>${d.wtype}</td>
+      <td class="num">${d.baseDmg}</td>
+      <td>${d.dmgType}</td>
+      <td class="num">${d.hitsChain}</td>
+      <td>${d.mvChain}</td>
+      <td class="num">${d.rawChain}</td>
+      <td class="num">${d.cycleMs}</td>
+      <td class="num">${d.burstMs}</td>
+      <td class="num">${d.hitsPerSec.toFixed(2)}</td>
+      <td class="num dps-bar-cell">
+        <div class="dps-bar-bg" style="width:${barPct}%;background:${d.color};"></div>
+        <span class="dps-bar-text">${d.sustainDps.toFixed(1)}</span>
+      </td>
+      <td class="num">${d.burstDps.toFixed(1)}</td>
+      <td class="num">${d.dpsSkill0.toFixed(1)}</td>
+      <td class="num">${d.dpsSkill25.toFixed(1)}</td>
+      <td class="num">${d.dpsSkill50.toFixed(1)}</td>
+      <td class="num">${d.dpsSkill100.toFixed(1)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Click handlers for sorting
+document.getElementById('dpsHead').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (!th) return;
+  const key = th.dataset.key;
+  if (key === 'color') return;
+  if (sortKey === key) {
+    sortAsc = !sortAsc;
+  } else {
+    sortKey = key;
+    const col = dpsCols.find(c => c.key === key);
+    sortAsc = col && col.type === 'str'; // strings default asc, numbers default desc
+  }
+  renderDpsTable();
+});
+
+renderDpsTable();
+
+// ── Tab Switching ──
+document.getElementById('tabBar').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const tabId = btn.dataset.tab;
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('tab-active'));
+  btn.classList.add('tab-active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('tab-visible'));
+  document.getElementById('tab-' + tabId).classList.add('tab-visible');
+  // Resize charts when switching back to analysis tab
+  if (tabId === 'analysis') {
+    chart1.resize(); chart2.resize(); chart3.resize();
+  }
+  if (tabId === 'rawdata') buildRawDataTables();
+  if (tabId === 'weapondb') { renderWeaponDB(); renderGameWeapons(); }
+});
+
+// ── Raw Data Tab ──
+const attackSpeedCSV = `animation,animSetSpeed,chain_level,anim_speed,delta_ms,delta_s,breakpoint,pct_inc_over_last_bp
+atgeir_attack,default,0,1,919,0.919,0,
+atgeir_attack,default,1,1,918,0.918,0,
+atgeir_attack,default,2,1,1142,1.142,0,
+atgeir_secondary,default,0,2,1538,1.538,0,
+atgeir_attack,1.2,0,1.2,658,0.658,1,28.4
+atgeir_attack,1.2,1,1.2,661,0.661,1,28.2
+atgeir_attack,1.2,2,1.2,656,0.656,1,42.6
+atgeir_secondary,2,0,2,1118,1.118,1,27.4
+atgeir_attack,1.4,0,1.4,559,0.559,2,15.2
+atgeir_attack,1.4,1,1.4,577,0.577,2,12.3
+atgeir_attack,1.4,2,1.4,464,0.464,2,11.3
+atgeir_secondary,2.4,0,2.4,944,0.944,2,15.9
+atgeir_attack,1.6,0,1.6,500,0.500,3,10.8
+atgeir_attack,1.6,1,1.6,498,0.498,3,13.6
+atgeir_attack,1.6,2,1.6,378,0.378,3,17.7
+atgeir_secondary,2.8,0,2.8,803,0.803,3,15.0
+knife_stab,default,0,1.5,539,0.539,0,
+knife_stab,default,1,2,565,0.565,0,
+knife_stab,default,2,2.5,640,0.640,0,
+knife_secondary,default,0,1.5,1517,1.517,0,
+knife_stab,1.2,0,1.2,263,0.263,1,52.0
+knife_stab,1.2,1,1.2,561,0.561,1,0.0
+knife_stab,1.2,2,1.2,458,0.458,1,27.9
+knife_secondary,1.1,0,1.1,1046,1.046,1,31.5
+knife_secondary,1.2,0,1.2,946,0.946,2,9.9
+knife_secondary,1.4,0,1.4,818,0.818,3,12.9
+knife_stab,1.4,0,1.4,222,0.222,2,15.4
+knife_stab,1.4,1,1.4,497,0.497,2,10.4
+knife_stab,1.4,2,1.4,380,0.380,2,17.8
+knife_stab,1.6,0,1.6,196,0.196,3,10.0
+knife_stab,1.6,1,1.6,441,0.441,3,11.8
+knife_stab,1.6,2,1.6,344,0.344,3,10.3
+battleaxe_attack,default,0,2,878,0.878,0,
+battleaxe_attack,default,1,1.5,1040,1.040,0,
+battleaxe_attack,default,2,2,1304,1.304,0,
+battleaxe_attack,1.6,0,1.6,599,0.599,1,31.8
+battleaxe_attack,1.6,1,1.6,761,0.761,1,26.8
+battleaxe_attack,1.6,2,1.6,1078,1.078,1,17.1
+battleaxe_secondary,default,0,1.5,843,0.843,0,
+swing_axe,default,0,1.5,921,0.921,0,
+swing_axe,default,1,1.7,861,0.861,0,
+swing_axe,default,2,2,800,0.800,0,
+swing_axe*,1.2,0,1.2,663,0.663,1,28.0
+swing_axe*,1.2,1,1.2,644,0.644,1,25.0
+swing_axe*,1.2,2,1.2,575,0.575,1,28.0
+swing_axe*,1.4,0,1.4,577,0.577,2,13.0
+swing_axe*,1.4,1,1.4,567,0.567,2,12.0
+swing_axe*,1.4,2,1.4,489,0.489,2,15.0
+swing_axe*,1.6,0,1.6,514,0.514,3,11.0
+swing_axe*,1.6,1,1.6,505,0.505,3,11.0
+swing_axe*,1.6,2,1.6,435,0.435,3,11.0
+axe_secondary,default,0,1,2000,2.000,0,
+swing_longsword,default,0,1.2,1018,1.018,0,
+swing_longsword,default,1,1.1,661,0.661,0,
+swing_longsword,default,2,1.5,781,0.781,0,
+mace_secondary,default,0,1.5,1720,1.720,0,
+swing_longsword,1.2,0,1.2,820,0.820,1,19.4
+swing_longsword,1.2,1,1.2,459,0.459,1,30.6
+swing_longsword,1.2,2,1.2,521,0.521,1,33.3
+mace_secondary,1.35,0,1.35,1300,1.300,1,24.4
+swing_longsword,1.4,0,1.4,720,0.720,2,12.2
+swing_longsword,1.4,1,1.4,418,0.418,2,8.9
+swing_longsword,1.4,2,1.4,422,0.422,2,19.0
+mace_secondary,1.6,0,1.6,1100,1.100,2,15.4
+swing_longsword,1.6,0,1.6,620,0.620,3,13.9
+swing_longsword,1.6,1,1.6,360,0.360,3,13.9
+swing_longsword,1.6,2,1.6,380,0.380,3,10.0
+mace_secondary,1.9,0,1.9,919,0.919,3,16.5
+spear_poke,default,0,1.0,681,0.681,0,
+spear_poke,1.2,0,1.2,420,0.420,1,38.3
+spear_poke,1.4,0,1.4,380,0.380,2,9.5
+spear_poke,1.6,0,1.6,320,0.320,3,15.8
+sword_secondary,default,0,0.6,1840,1.840,0,
+sword_secondary,0.4,0,0.4,1040,1.040,1,43.5
+sword_secondary,0.5,0,0.5,840,0.840,2,19.2
+sword_secondary,0.7,0,0.7,600,0.600,3,28.6
+dualaxes,default,0,1.0,979,0.979,0,
+dualaxes,default,1,1.0,580,0.580,0,
+dualaxes,default,2a,1.0,660,0.660,0,
+dualaxes,default,2b,1.0,360,0.360,0,
+dualaxes,default,3a,1.0,700,0.700,0,
+dualaxes,default,3b,1.0,300,0.300,0,
+dualaxes,1.1,0,1.1,761,0.761,1,22.3
+dualaxes,1.1,1,1.1,403,0.403,1,30.5
+dualaxes,1.1,2a,1.1,497,0.497,1,24.7
+dualaxes,1.1,2b,1.1,196,0.196,1,45.6
+dualaxes,1.1,3a,1.1,503,0.503,1,28.1
+dualaxes,1.1,3b,1.1,162,0.162,1,46.0
+dualaxes,1.2,0,1.2,682,0.682,2,10.4
+dualaxes,1.2,1,1.2,380,0.380,2,5.7
+dualaxes,1.2,2a,1.2,437,0.437,2,12.1
+dualaxes,1.2,2b,1.2,203,0.203,2,-3.6
+dualaxes,1.2,3a,1.2,458,0.458,2,8.9
+dualaxes,1.2,3b,1.2,141,0.141,2,13.0
+dualaxes,1.3,0,1.3,664,0.664,3,2.6
+dualaxes,1.3,1,1.3,347,0.347,3,8.7
+dualaxes,1.3,2a,1.3,392,0.392,3,10.3
+dualaxes,1.3,2b,1.3,182,0.182,3,10.3
+dualaxes,1.3,3a,1.3,440,0.440,3,3.9
+dualaxes,1.3,3b,1.3,118,0.118,3,16.3
+dualaxes_secondary,default,0,1.0,2064,2.064,0,
+dualaxes_secondary,1.1,0,1.1,1620,1.620,1,21.5
+dualaxes_secondary,1.3,0,1.3,1381,1.381,2,14.8
+dualaxes_secondary,1.6,0,1.6,1120,1.120,3,18.9
+dual_knives,default,0,1.0,741,0.741,0,
+dual_knives,default,1,1.0,499,0.499,0,
+dual_knives,default,2,1.0,480,0.480,0,
+dual_knives,1.1,0,1.1,438,0.438,1,40.9
+dual_knives,1.1,1,1.1,340,0.340,1,31.9
+dual_knives,1.1,2,1.1,342,0.342,1,28.8
+dual_knives,1.2,0,1.2,400,0.400,2,8.7
+dual_knives,1.2,1,1.2,300,0.300,2,11.8
+dual_knives,1.2,2,1.2,320,0.320,2,6.4
+dual_knives,1.3,0,1.3,379,0.379,3,5.3
+dual_knives,1.3,1,1.3,278,0.278,3,7.3
+dual_knives,1.3,2,1.3,281,0.281,3,12.2
+dual_knives_secondary,default,0,1.0,1659,1.659,0,
+dual_knives_secondary,1.2,0,1.2,1280,1.280,1,22.8
+dual_knives_secondary,1.4,0,1.4,1065,1.065,2,16.8
+dual_knives_secondary,1.6,0,1.6,914,0.914,3,14.2
+greatsword,default,0,1.0,1642,1.642,0,
+greatsword,default,1,1.0,839,0.839,0,
+greatsword,default,2,1.0,958,0.958,0,
+greatsword,1.2,0,1.2,1258,1.258,1,23.4
+greatsword,1.2,1,1.2,579,0.579,1,31.0
+greatsword,1.2,2,1.2,682,0.682,1,28.8
+greatsword,1.4,0,1.4,1080,1.080,2,14.1
+greatsword,1.4,1,1.4,502,0.502,2,13.3
+greatsword,1.4,2,1.4,577,0.577,2,15.4
+greatsword,1.6,0,1.6,937,0.937,3,13.2
+greatsword,1.6,1,1.6,463,0.463,3,7.8
+greatsword,1.6,2,1.6,519,0.519,3,10.1
+greatsword_secondary,default,0,1.0,2125,2.125,0,
+greatsword_secondary,1.2,0,1.2,1703,1.703,1,19.9
+greatsword_secondary,1.4,0,1.4,1431,1.431,2,16.0
+greatsword_secondary,1.6,0,1.6,1250,1.250,3,12.6
+swing_sledge,default,0,1.0,2217,2.217,0,
+swing_sledge,1.4,0,1.4,1699,1.699,1,23.4
+swing_sledge,1.8,0,1.8,1319,1.319,2,22.4
+swing_sledge,2.2,0,2.2,1101,1.101,3,16.5
+unarmed_attack,default,0,2.0,678,0.678,0,
+unarmed_attack,default,1,2.0,802,0.802,0,
+unarmed_attack,2.2,0,2.2,496,0.496,1,26.8
+unarmed_attack,2.2,1,2.2,524,0.524,1,34.7
+unarmed_attack,2.4,0,2.4,460,0.460,2,7.3
+unarmed_attack,2.4,1,2.4,481,0.481,2,8.2
+unarmed_attack,2.6,0,2.6,423,0.423,3,8.0
+unarmed_attack,2.6,1,2.6,457,0.457,3,5.0`;
+
+const baselineCSV = `weapon,animation,type,base_dmg,dmg_type,hits_per_chain,mv_per_chain,raw_dmg_per_chain,cycle_ms,burst_ms,hits_in_5s,raw_dmg_5s,skill0_dmg_5s,skill25_dmg_5s,raw_dps
+knife,knife_stab,1h,10,slash+pierce,3,4x,40,1739,1198,9,120,60,117,33.4
+sword,swing_longsword,1h,15,slash,3,4x,60,2460,1442,7,135,67.5,132,41.6
+mace,swing_longsword,1h,16,blunt,3,4x,64,2460,1442,7,144,72,141,44.4
+spear,spear_poke,1h,20,pierce,1,1x,20,681,681,8,160,80,156,29.4
+axe,swing_axe,1h,20,slash,3,4x,80,2579,1658,6,160,80,156,48.2
+knuckles,unarmed_attack,1h,6,slash,2,3x,18,1480,802,7,60,30,59,22.4
+atgeir,atgeir_attack,2h,25,pierce,3,4x,100,2979,2061,5,150,75,147,48.5
+greataxe,battleaxe_attack,2h,25,slash,3,4x,100,3222,2344,5,150,75,147,42.7
+greatsword,greatsword,2h,25,slash,3,4x,100,3439,1797,5,150,75,147,55.6
+dual_knives,dual_knives,2h,24,slash+pierce,3,4x,96,1720,979,9,288,144,281,98.1
+dualaxes,dualaxes,2h,20,slash,6,8x,160,3579,2600,9,220,110,215,61.5`;
+
+let rawDataBuilt = false;
+function buildRawDataTables() {
+  if (rawDataBuilt) return;
+  rawDataBuilt = true;
+
+  function csvToTable(csv, wrapId) {
+    const lines = csv.trim().split('\n');
+    const headers = lines[0].split(',');
+    let html = '<table class="raw-table"><thead><tr>' +
+      headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>';
+    for (let i = 1; i < lines.length; i++) {
+      if (lines[i].startsWith('#')) continue;
+      const cols = lines[i].split(',');
+      html += '<tr>' + cols.map(c => `<td>${c}</td>`).join('') + '</tr>';
+    }
+    html += '</tbody></table>';
+    document.getElementById(wrapId).innerHTML = html;
+  }
+
+  csvToTable(attackSpeedCSV, 'rawSpeedWrap');
+  csvToTable(baselineCSV, 'rawBaselineWrap');
+}
+
+// ── Weapon Database (localStorage) ──
+const WDB_KEY = 'valheim_weapon_db';
+
+function getWeaponDB() {
+  try { return JSON.parse(localStorage.getItem(WDB_KEY)) || []; }
+  catch { return []; }
+}
+function saveWeaponDB(db) { localStorage.setItem(WDB_KEY, JSON.stringify(db)); }
+
+// Animation type to timing lookup
+const animTimings = {};
+weapons.forEach(w => {
+  animTimings[w.name] = { cycleMs: w.cycleMs, chainMVs: w.chainMVs, hits: w.hits };
+});
+const animNameMap = {
+  'knife_stab': 'Knife', 'swing_longsword': 'Sword/Mace', 'spear_poke': 'Spear',
+  'swing_axe': 'Axe', 'unarmed_attack': 'Knuckles', 'atgeir_attack': 'Atgeir',
+  'battleaxe_attack': 'Greataxe', 'greatsword': 'Greatsword',
+  'dual_knives': 'Dual Knives', 'dualaxes': 'Dual Axes'
+};
+const animToWeapon = {
+  'knife_stab': 'Knife', 'swing_longsword': 'Sword', 'spear_poke': 'Spear',
+  'swing_axe': 'Axe', 'unarmed_attack': 'Knuckles', 'atgeir_attack': 'Atgeir',
+  'battleaxe_attack': 'Greataxe', 'greatsword': 'Greatsword',
+  'dual_knives': 'Dual Knives', 'dualaxes': 'Dual Axes'
+};
+
+function addWeaponDB() {
+  const name = document.getElementById('wdb_name').value.trim();
+  if (!name) return alert('Enter a weapon name');
+  const anim = document.getElementById('wdb_anim').value;
+  const tier = document.getElementById('wdb_tier').value.trim();
+  const dmg = {};
+  let total = 0;
+  ['slash','pierce','blunt','fire','frost','lightning','poison','spirit'].forEach(t => {
+    const v = parseFloat(document.getElementById('wdb_' + t).value) || 0;
+    dmg[t] = v;
+    total += v;
+  });
+  if (total <= 0) return alert('Enter at least one damage value');
+
+  const db = getWeaponDB();
+  db.push({ name, anim, tier, dmg, total, timestamp: Date.now() });
+  saveWeaponDB(db);
+  renderWeaponDB();
+  document.getElementById('wdb_name').value = '';
+  document.getElementById('wdb_tier').value = '';
+  ['slash','pierce','blunt','fire','frost','lightning','poison','spirit'].forEach(t => {
+    document.getElementById('wdb_' + t).value = '0';
+  });
+}
+
+function deleteWeaponDB(idx) {
+  const db = getWeaponDB();
+  db.splice(idx, 1);
+  saveWeaponDB(db);
+  renderWeaponDB();
+}
+
+function clearWeaponDB() {
+  if (!confirm('Delete all saved weapons?')) return;
+  saveWeaponDB([]);
+  renderWeaponDB();
+}
+
+function renderWeaponDB() {
+  const db = getWeaponDB();
+  const tbody = document.getElementById('wdbBody');
+  if (!db.length) {
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;color:#666;padding:20px;">No weapons saved yet. Add one above.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = db.map((w, i) => {
+    const wRef = animToWeapon[w.anim];
+    const timing = animTimings[wRef];
+    const mvSum = timing ? timing.chainMVs.reduce((s, mv) => s + mv, 0) : 1;
+    const dps = timing ? (w.total * mvSum) / (timing.cycleMs / 1000) : 0;
+    return `<tr>
+      <td>${w.name}</td>
+      <td>${animNameMap[w.anim] || w.anim}</td>
+      <td>${w.tier || '-'}</td>
+      <td class="num">${w.dmg.slash || 0}</td>
+      <td class="num">${w.dmg.pierce || 0}</td>
+      <td class="num">${w.dmg.blunt || 0}</td>
+      <td class="num">${w.dmg.fire || 0}</td>
+      <td class="num">${w.dmg.frost || 0}</td>
+      <td class="num">${w.dmg.lightning || 0}</td>
+      <td class="num">${w.dmg.poison || 0}</td>
+      <td class="num">${w.dmg.spirit || 0}</td>
+      <td class="num">${w.total}</td>
+      <td class="num">${dps.toFixed(1)}</td>
+      <td><button class="del-btn" onclick="deleteWeaponDB(${i})">X</button></td>
+    </tr>`;
+  }).join('');
+}
+renderWeaponDB();
+
+// ── Game Weapon Database ──
+let gameWeapons = [{"name":"AxeBashradTabarzinDO","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":90,"pierce":0,"blunt":20,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeBerzerkr","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeBerzerkrBlood","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeBerzerkrLightning","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeBerzerkrNature","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":10,"spirit":0,"backstab":3.0},{"name":"AxeBlackMetal","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":100,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeBronze","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":40,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeCrusaderDO","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":90,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeEarly","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":30,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeFlint","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":20,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeIron","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":60,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeJotunBane","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":80,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":40,"spirit":0,"backstab":3.0},{"name":"AxePlagueCleaverDO","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":60,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":20,"spirit":0,"backstab":3.0},{"name":"AxeSailorDO","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":50,"pierce":5,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeStone","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":15,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AxeWood","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":1,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BattleAxeAnubisDO","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BattleAxeCrusaderDO","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":80,"pierce":10,"blunt":22,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BattleAxeDaoweiDO","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":100,"pierce":0,"blunt":35,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"Battleaxe","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":70,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BattleaxeBlackmetal","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":110,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BattleaxeCrystal","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":90,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":30,"backstab":3.0},{"name":"BattleaxeSkullSplittur","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":130,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BattleaxeWood","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":1,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAAntler_greataxe","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":25,"pierce":0,"blunt":10,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"VABlackmetal_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":100,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VABone_axe","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":70,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":30,"spirit":0,"backstab":3.0},{"name":"VABone_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":70,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":30,"spirit":0,"backstab":3.0},{"name":"VABronze_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":40,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VACrystal_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":80,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":30,"backstab":3.0},{"name":"VAFlametalAxe_2h","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":150,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlametalAxe_blood_2h","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":150,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlametalAxe_lightning_2h","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":150,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":20,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlametalAxe_primal_2h","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":150,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":25,"spirit":0,"backstab":3.0},{"name":"VAFlametal_Axe","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlametal_Axe_Blood","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlametal_Axe_Lightning","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":20,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlametal_Axe_Primal","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":25,"spirit":0,"backstab":3.0},{"name":"VAFlint_Axe","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":20,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlint_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":20,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlint_greataxe","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":25,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAIron_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":60,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAJotunn_2h_axe","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":13,"spirit":0,"backstab":3.0},{"name":"VAJotunn_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":120,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":30,"spirit":0,"backstab":3.0},{"name":"VAJotunn_single_axe","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":80,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":40,"spirit":0,"backstab":3.0},{"name":"VAModer_Axe","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":80,"pierce":0,"blunt":0,"fire":0,"frost":30,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAModer_dualaxes","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"dualaxes","slash":80,"pierce":0,"blunt":0,"fire":0,"frost":30,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAblackmetal_2h_axe","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":130,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAblackmetal_battleaxe","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":120,"pierce":0,"blunt":0,"fire":20,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAbronze_battleaxe","itemType":"TwoHandedWeapon","skillType":"Axes","attackAnim":"battleaxe_attack","slash":50,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAcrystal_axe","itemType":"OneHandedWeapon","skillType":"Axes","attackAnim":"swing_axe","slash":80,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":30,"backstab":3.0},{"name":"BattleMaceShogunKanaboDO","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"greatsword","slash":0,"pierce":0,"blunt":175,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"Club","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":12,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceBronze","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":35,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceCrusaderBecDO","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":15,"blunt":80,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceDaoweiDO","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":115,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceDualDaoweiDO","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"dualaxes","slash":0,"pierce":0,"blunt":120,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceEldner","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":135,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceEldnerBlood","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":135,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceEldnerLightning","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":135,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceEldnerNature","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":135,"fire":0,"frost":0,"lightning":0,"poison":10,"spirit":0,"backstab":3.0},{"name":"MaceHorusDO","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":75,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":50,"backstab":3.0},{"name":"MaceIron","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":55,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceNeedle","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":45,"blunt":50,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceSilver","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":35,"fire":0,"frost":40,"lightning":0,"poison":0,"spirit":20,"backstab":3.0},{"name":"MaceThanatosDO","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":150,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"MaceWood","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":1,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SledgeDemolisher","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"swing_sledge","slash":0,"pierce":0,"blunt":145,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":2.0},{"name":"SledgeIron","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"swing_sledge","slash":0,"pierce":0,"blunt":55,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":2.0},{"name":"SledgeStagbreaker","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"swing_sledge","slash":0,"pierce":5,"blunt":20,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":2.0},{"name":"SledgeWood","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"swing_sledge","slash":0,"pierce":0,"blunt":1,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":2.0},{"name":"VABonemassWarhammer","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":70,"fire":0,"frost":0,"lightning":0,"poison":20,"spirit":0,"backstab":2.0},{"name":"VABronzeSledge","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":35,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":2.0},{"name":"VAElderHammer","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":35,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":10,"backstab":2.0},{"name":"VAElder_mace","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":35,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":20,"backstab":3.0},{"name":"VAFlintMace","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":16,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VASilverSledge","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":85,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":25,"backstab":2.0},{"name":"VAblackmetal_sledge","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":120,"fire":0,"frost":0,"lightning":20,"poison":0,"spirit":0,"backstab":2.0},{"name":"VAflametal_sledge","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":165,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":2.0},{"name":"VAflametal_sledge_blood","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":175,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":2.0},{"name":"VAflametal_sledge_lightning","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":165,"fire":0,"frost":0,"lightning":20,"poison":0,"spirit":0,"backstab":2.0},{"name":"VAflametal_sledge_nature","itemType":"TwoHandedWeapon","skillType":"Clubs","attackAnim":"battleaxe_attack","slash":0,"pierce":0,"blunt":165,"fire":0,"frost":0,"lightning":0,"poison":25,"spirit":0,"backstab":2.0},{"name":"VAmistland_mace","itemType":"OneHandedWeapon","skillType":"Clubs","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":115,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"DaggerAnubisDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":42,"pierce":42,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"DaggerBashradDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":50,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerCaptainDirkDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":0,"pierce":83,"blunt":0,"fire":0,"frost":8,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerCrusaderDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":35,"pierce":35,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerDualAnubisDO","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dualaxes","slash":110,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"DaggerDualBashradDO","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":51,"pierce":21,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerDualNocturneBladeDO","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":80,"pierce":16,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerDualSilentThornDO","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":30,"pierce":12,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerDualSnowTalonDO","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":40,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":15,"backstab":6.0},{"name":"DaggerHorusDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":62,"pierce":22,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":5,"backstab":6.0},{"name":"DaggerNocturneBladeDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":22,"pierce":60,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.5},{"name":"DaggerPlagueScalpelDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":23,"pierce":23,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":12,"spirit":0,"backstab":6.0},{"name":"DaggerPlagueSyringeDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"spear_poke","slash":0,"pierce":15,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":115,"spirit":0,"backstab":3.0},{"name":"DaggerShogunTantoDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":47,"pierce":47,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerSilentThornDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":6,"pierce":28,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"DaggerSnowTalonDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":16,"pierce":28,"blunt":0,"fire":0,"frost":8,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"KnifeBlackMetal","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":34,"pierce":34,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"KnifeChitin","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":20,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"KnifeCopper","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":12,"pierce":12,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"KnifeFlint","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":5,"pierce":5,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"KnifeSilver","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":25,"pierce":25,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":12,"backstab":6.0},{"name":"KnifeSkollAndHati","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":45,"pierce":45,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"KnifeWood","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":1,"pierce":1,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"ThrowingKnifeCoreBlackmetalDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":0,"pierce":50,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingKnifeCoreBronzeDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":0,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingKnifeCoreFlametalDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":0,"pierce":90,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingKnifeCoreIronDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":0,"pierce":30,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingKnifeCoreSilverDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":0,"pierce":40,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":5,"backstab":7.0},{"name":"ThrowingWhirlstarCoreBlackmetalDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":50,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingWhirlstarCoreBronzeDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":20,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingWhirlstarCoreFlametalDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":90,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingWhirlstarCoreIronDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":30,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":7.0},{"name":"ThrowingWhirlstarCoreSilverDO","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":40,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":5,"backstab":7.0},{"name":"VAAntler_dagger","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":8,"pierce":8,"blunt":0,"fire":0,"frost":0,"lightning":4,"poison":0,"spirit":0,"backstab":6.0},{"name":"VABonemassDagger","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":22,"pierce":22,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":7,"spirit":0,"backstab":6.0},{"name":"VADagger_Flint_2h","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":12,"pierce":12,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_blackmetal_mistlands","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":39,"pierce":39,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_chitin_2h","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":24,"pierce":0,"blunt":24,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_copper_2h","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":20,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_iron","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":22,"pierce":22,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_iron_2h","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":25,"pierce":25,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":45,"pierce":45,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor_2h","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":52,"pierce":52,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor_2h_blood","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":52,"pierce":52,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor_2h_lightning","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":52,"pierce":52,"blunt":0,"fire":0,"frost":0,"lightning":14,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor_2h_nature","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":52,"pierce":52,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":14,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor_blood","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":45,"pierce":45,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor_lightning","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":45,"pierce":45,"blunt":0,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_meteor_nature","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":45,"pierce":45,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":10,"spirit":0,"backstab":6.0},{"name":"VAdagger_moder","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":28,"pierce":28,"blunt":0,"fire":0,"frost":8,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_moder_2h","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":32,"pierce":32,"blunt":0,"fire":0,"frost":8,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAdagger_queen","itemType":"OneHandedWeapon","skillType":"Knives","attackAnim":"knife_stab","slash":34,"pierce":34,"blunt":0,"fire":0,"frost":0,"lightning":18,"poison":18,"spirit":0,"backstab":6.0},{"name":"VAdagger_silver_2h","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":34,"pierce":34,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":12,"backstab":6.0},{"name":"VAknife_blackmetal","itemType":"TwoHandedWeapon","skillType":"Knives","attackAnim":"dual_knives","slash":39,"pierce":39,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"PickaxeAntler","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"swing_pickaxe","slash":0,"pierce":18,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeBlackMetal","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"swing_pickaxe","slash":0,"pierce":49,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeBronze","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"swing_pickaxe","slash":0,"pierce":25,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeDualMinerBlackmetalDO","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"dualaxes","slash":0,"pierce":40,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeDualMinerBronzeDO","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"dualaxes","slash":0,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeDualMinerFlametalDO","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"dualaxes","slash":0,"pierce":70,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeDualMinerIronDO","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"dualaxes","slash":0,"pierce":28,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeIron","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"swing_pickaxe","slash":0,"pierce":33,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"PickaxeStone","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"swing_pickaxe","slash":0,"pierce":15,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VABlood_Bones_pickaxe","itemType":"TwoHandedWeapon","skillType":"Pickaxes","attackAnim":"battleaxe_attack","slash":0,"pierce":26,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":6,"backstab":3.0},{"name":"AtgeirBlackmetal","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":105,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirBronze","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":45,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirCrusaderHalberdDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":31,"pierce":80,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirDaoweiGuandaoDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"battleaxe_attack","slash":135,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirDaoweiHalberdDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":32,"pierce":100,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirGunjangDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":102,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirHimminAfl","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":85,"blunt":0,"fire":0,"frost":0,"lightning":40,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirHorusDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":90,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":45,"backstab":3.0},{"name":"AtgeirIron","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":65,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirShogunNaginataDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":100,"pierce":50,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirShogunYariDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":150,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"AtgeirWood","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":1,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"ScytheThanatosDO","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"battleaxe_attack","slash":150,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAAtgeirChitin","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":35,"blunt":20,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAAtgeir_Flint","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":25,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAMeteorAtgeir","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":145,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAMeteorAtgeir_blood","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":145,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAMeteorAtgeir_lightning","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":145,"blunt":0,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAMeteorAtgeir_nature","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":145,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":10,"spirit":0,"backstab":3.0},{"name":"VASilverAtgeir","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":85,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":30,"backstab":3.0},{"name":"VAYagluthAtgeir","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":105,"blunt":0,"fire":25,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAatgeir_antler","itemType":"TwoHandedWeapon","skillType":"Polearms","attackAnim":"atgeir_attack","slash":0,"pierce":35,"blunt":0,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearBronze","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":35,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearCarapace","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":115,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearChitin","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_throw","slash":0,"pierce":10,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":1.0},{"name":"SpearElderbark","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":55,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearFlint","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearSplitner","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":135,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearSplitner_Blood","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":135,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearSplitner_Lightning","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":135,"blunt":0,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearSplitner_Nature","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":135,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":10,"spirit":0,"backstab":3.0},{"name":"SpearWolfFang","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":75,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SpearWood","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":1,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VASpearBlackmetal","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":95,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VASpearFader","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":150,"blunt":0,"fire":25,"frost":0,"lightning":0,"poison":25,"spirit":0,"backstab":3.0},{"name":"VASpearFlint","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":0,"pierce":20,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VASpearModer","itemType":"OneHandedWeapon","skillType":"Spears","attackAnim":"spear_poke","slash":30,"pierce":45,"blunt":0,"fire":0,"frost":25,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BastardAnubisDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":160,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BastardCrusaderDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":100,"pierce":26,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BastardDaoweiDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":158,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BastardGunjangDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":105,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BastardShogunKatanaDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":165,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BastardShogunNagamakiDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"battleaxe_attack","slash":178,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"BastardThanatosDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":175,"pierce":0,"blunt":15,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"GoblinClub","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":85,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":4.0},{"name":"GoblinSpear","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"spear_throw","slash":0,"pierce":85,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":4.0},{"name":"GoblinSword","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":85,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":4.0},{"name":"GoblinTorch","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":0,"pierce":0,"blunt":45,"fire":45,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":4.0},{"name":"SwordBashradZanfarDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":98,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordBlackmetal","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":95,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordBronze","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":35,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordCaptainCutlassDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":100,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordCheat","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":10000,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordCrusaderDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":70,"pierce":26,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordDaoweiJianDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":90,"pierce":28,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordDualBashradDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"dualaxes","slash":106,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordDualCaptainCutlassDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"dualaxes","slash":128,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordDualShogunDaishoDO","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"dualaxes","slash":145,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordDyrnwyn","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":145,"pierce":0,"blunt":0,"fire":10,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordGunjangHwandoDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":90,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordGunjangSamingeomDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":86,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordHorusDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":80,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":50,"backstab":3.0},{"name":"SwordIron","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":55,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordIronFire","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":55,"pierce":0,"blunt":0,"fire":30,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordMistwalker","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":75,"pierce":0,"blunt":0,"fire":0,"frost":40,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordNiedhogg","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":135,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordNiedhoggBlood","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":135,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordNiedhoggLightning","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":135,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordNiedhoggNature","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":135,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":10,"spirit":0,"backstab":3.0},{"name":"SwordPlagueCrowDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":30,"pierce":30,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordShogunWakizashiDO","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":140,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"SwordSilver","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":75,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":30,"backstab":3.0},{"name":"SwordWood","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":1,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"THSwordKrom","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":150,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"THSwordSlayer","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":170,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"THSwordSlayerBlood","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":170,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"THSwordSlayerLightning","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":170,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":10,"poison":0,"spirit":0,"backstab":3.0},{"name":"THSwordSlayerNature","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":170,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":10,"spirit":0,"backstab":3.0},{"name":"THSwordWood","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":1,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAAntler_Sword","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":16,"pierce":0,"blunt":8,"fire":0,"frost":0,"lightning":6,"poison":0,"spirit":0,"backstab":3.0},{"name":"VABlackmetal_greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":125,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VABonemassGreatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":75,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":20,"spirit":0,"backstab":3.0},{"name":"VABonemassSword","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":65,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":20,"spirit":0,"backstab":3.0},{"name":"VAFlint_Greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":25,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAFlint_Sword","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":15,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAGreatswordFader","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":180,"pierce":0,"blunt":0,"fire":30,"frost":0,"lightning":0,"poison":30,"spirit":0,"backstab":3.0},{"name":"VAModer_greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":55,"pierce":40,"blunt":0,"fire":0,"frost":25,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAQueen_greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":125,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":30,"poison":25,"spirit":0,"backstab":3.0},{"name":"VASwordChitin","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":25,"pierce":0,"blunt":20,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VASwordFader","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":145,"pierce":0,"blunt":0,"fire":25,"frost":0,"lightning":0,"poison":25,"spirit":0,"backstab":3.0},{"name":"VASwordModer","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":35,"pierce":30,"blunt":0,"fire":0,"frost":25,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VASwordQueen","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":95,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":30,"poison":25,"spirit":0,"backstab":3.0},{"name":"VAVine_Sword","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"swing_longsword","slash":40,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":10,"backstab":3.0},{"name":"VAYagluth_greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":125,"pierce":0,"blunt":0,"fire":25,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAbronze_greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":50,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAiron_greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":75,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":3.0},{"name":"VAsilver_greatsword","itemType":"TwoHandedWeapon","skillType":"Swords","attackAnim":"greatsword","slash":100,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":30,"backstab":3.0},{"name":"bonemass_attack_punch","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"punch","slash":0,"pierce":0,"blunt":80,"fire":0,"frost":0,"lightning":0,"poison":50,"spirit":0,"backstab":4.0},{"name":"gd_king_punch","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"punch","slash":0,"pierce":0,"blunt":50,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":4.0},{"name":"hive_attack_punch","itemType":"OneHandedWeapon","skillType":"Swords","attackAnim":"punch","slash":0,"pierce":0,"blunt":100,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":90,"backstab":4.0},{"name":"FistBjornClaw","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":25,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"FistBjornUndeadClaw","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":20,"pierce":60,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"FistClawAnubisDO","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":118,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"FistFenrirClaw","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":60,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"PlayerUnarmed","itemType":"OneHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":0,"pierce":0,"blunt":5,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":4.0},{"name":"VAFist_Bronze","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":20,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAFist_Flint","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":6,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAFist_Iron","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":35,"pierce":0,"blunt":0,"fire":0,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0},{"name":"VAFist_Yagluth","itemType":"TwoHandedWeapon","skillType":"Unarmed","attackAnim":"unarmed_attack","slash":80,"pierce":0,"blunt":0,"fire":25,"frost":0,"lightning":0,"poison":0,"spirit":0,"backstab":6.0}];
+
+// Map attack animations to our timing data
+const animToTimingMap = {
+  'swing_longsword': 'Sword',
+  'knife_stab': 'Knife',
+  'knife_slash': 'Knife',
+  'spear_poke': 'Spear',
+  'spear_throw': 'Spear',
+  'swing_axe': 'Axe',
+  'unarmed_attack': 'Knuckles',
+  'atgeir_attack': 'Atgeir',
+  'battleaxe_attack': 'Greataxe',
+  'greatsword': 'Greatsword',
+  'dual_knives': 'Dual Knives',
+  'dualaxes': 'Dual Axes',
+  'bow': null,
+  'bow_fire': null,
+};
+
+function getTimingForAnim(anim) {
+  const wName = animToTimingMap[anim];
+  if (!wName) return null;
+  return animTimings[wName] || null;
+}
+
+function calcGameDps(w) {
+  const total = (w.slash||0)+(w.pierce||0)+(w.blunt||0)+(w.fire||0)+(w.frost||0)+(w.lightning||0)+(w.poison||0)+(w.spirit||0);
+  const timing = getTimingForAnim(w.attackAnim);
+  if (!timing) return { total, dps: 0 };
+  const mvSum = timing.chainMVs.reduce((s, mv) => s + mv, 0);
+  return { total, dps: (total * mvSum) / (timing.cycleMs / 1000) };
+}
+
+// ── Game Weapons Table: clickable column sorting ──
+const gwCols = [
+  { key: 'name',      label: 'Name',          type: 'str',  get: w => w.name },
+  { key: 'itemType',  label: 'Type',          type: 'str',  get: w => w.itemType === 'OneHandedWeapon' ? '1H' : '2H' },
+  { key: 'skillType', label: 'Skill',         type: 'str',  get: w => w.skillType },
+  { key: 'attackAnim',label: 'Animation',     type: 'str',  get: w => animNameMap[w.attackAnim] || w.attackAnim },
+  { key: 'slash',     label: 'Slash',         type: 'num',  get: w => w.slash },
+  { key: 'pierce',    label: 'Pierce',        type: 'num',  get: w => w.pierce },
+  { key: 'blunt',     label: 'Blunt',         type: 'num',  get: w => w.blunt },
+  { key: 'fire',      label: 'Fire',          type: 'num',  get: w => w.fire },
+  { key: 'frost',     label: 'Frost',         type: 'num',  get: w => w.frost },
+  { key: 'lightning',  label: 'Ltn',           type: 'num',  get: w => w.lightning },
+  { key: 'poison',    label: 'Poison',        type: 'num',  get: w => w.poison },
+  { key: 'spirit',    label: 'Spirit',        type: 'num',  get: w => w.spirit },
+  { key: 'total',     label: 'Total',         type: 'num',  get: w => w.total },
+  { key: 'dps',       label: 'Sustained DPS', type: 'num',  get: w => w.dps },
+  { key: 'backstab',  label: 'Backstab',      type: 'num',  get: w => w.backstab },
+];
+
+let gwSortKey = 'name';
+let gwSortAsc = true;
+
+function renderGameWeapons() {
+  const search = (document.getElementById('wdb_search').value || '').toLowerCase();
+  const filterSkill = document.getElementById('wdb_filter_skill').value;
+  const filterType = document.getElementById('wdb_filter_type').value;
+
+  let filtered = gameWeapons.filter(w => {
+    if (search && !w.name.toLowerCase().includes(search)) return false;
+    if (filterSkill && w.skillType !== filterSkill) return false;
+    if (filterType && w.itemType !== filterType) return false;
+    return true;
+  });
+
+  // Add computed fields
+  filtered = filtered.map(w => {
+    const { total, dps } = calcGameDps(w);
+    return { ...w, total, dps };
+  });
+
+  // Sort by clicked column
+  const col = gwCols.find(c => c.key === gwSortKey);
+  if (col) {
+    filtered.sort((a, b) => {
+      let va = col.get(a), vb = col.get(b);
+      if (col.type === 'str') {
+        va = String(va).toLowerCase(); vb = String(vb).toLowerCase();
+        return gwSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      }
+      va = parseFloat(va) || 0; vb = parseFloat(vb) || 0;
+      return gwSortAsc ? va - vb : vb - va;
+    });
+  }
+
+  document.getElementById('wdb_count').textContent = `${filtered.length} / ${gameWeapons.length} weapons`;
+
+  // Render header
+  const headRow = document.getElementById('wdbGameHead');
+  headRow.innerHTML = gwCols.map(c => {
+    const active = gwSortKey === c.key;
+    const arrow = `<span class="sort-arrow">${active ? (gwSortAsc ? '▲' : '▼') : '⇅'}</span>`;
+    return `<th class="${active ? 'sort-active' : ''}" data-key="${c.key}">${c.label}${arrow}</th>`;
+  }).join('');
+
+  const tbody = document.getElementById('wdbGameBody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#666;padding:20px;">No weapons match filters.</td></tr>';
+    return;
+  }
+
+  const maxDps = Math.max(...filtered.map(w => w.dps));
+  tbody.innerHTML = filtered.map(w => {
+    const barPct = maxDps > 0 ? (w.dps / maxDps * 100).toFixed(0) : 0;
+    const typeShort = w.itemType === 'OneHandedWeapon' ? '1H' : '2H';
+    return `<tr>
+      <td>${w.name}</td>
+      <td>${typeShort}</td>
+      <td>${w.skillType}</td>
+      <td>${animNameMap[w.attackAnim] || w.attackAnim}</td>
+      <td class="num">${w.slash || ''}</td>
+      <td class="num">${w.pierce || ''}</td>
+      <td class="num">${w.blunt || ''}</td>
+      <td class="num">${w.fire || ''}</td>
+      <td class="num">${w.frost || ''}</td>
+      <td class="num">${w.lightning || ''}</td>
+      <td class="num">${w.poison || ''}</td>
+      <td class="num">${w.spirit || ''}</td>
+      <td class="num">${w.total}</td>
+      <td class="num dps-bar-cell">
+        <div class="dps-bar-bg" style="width:${barPct}%;background:#c9a84c;"></div>
+        <span class="dps-bar-text">${w.dps > 0 ? w.dps.toFixed(1) : '-'}</span>
+      </td>
+      <td class="num">${w.backstab || ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Column header click handler for game weapons table
+document.getElementById('wdbGameHead').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (!th) return;
+  const key = th.dataset.key;
+  if (!key) return;
+  if (gwSortKey === key) {
+    gwSortAsc = !gwSortAsc;
+  } else {
+    gwSortKey = key;
+    const col = gwCols.find(c => c.key === key);
+    gwSortAsc = col && col.type === 'str'; // strings default asc, numbers default desc
+  }
+  renderGameWeapons();
+});
+
+// ── DB Weapon Comparator ──
+function filterDbcDropdown(side) {
+  const search = document.getElementById('dbc' + side + '_search').value.toLowerCase();
+  const sel = document.getElementById('dbc' + side + '_select');
+  sel.innerHTML = '';
+  gameWeapons.forEach(w => {
+    if (search && !w.name.toLowerCase().includes(search)) return;
+    const opt = document.createElement('option');
+    const { total, dps } = calcGameDps(w);
+    opt.value = w.name;
+    opt.textContent = `${w.name} (${w.skillType}, ${total} dmg, ${dps.toFixed(1)} DPS)`;
+    sel.appendChild(opt);
+  });
+}
+
+function getDbcWeaponInfo(side) {
+  const sel = document.getElementById('dbc' + side + '_select');
+  const name = sel.value;
+  if (!name) return null;
+  const gw = gameWeapons.find(w => w.name === name);
+  if (!gw) return null;
+  const { total, dps } = calcGameDps(gw);
+  return { ...gw, total, dps };
+}
+
+// Show weapon info on selection
+['A','B'].forEach(side => {
+  document.getElementById('dbc' + side + '_select').addEventListener('change', () => {
+    const w = getDbcWeaponInfo(side);
+    const info = document.getElementById('dbc' + side + '_info');
+    if (!w) { info.innerHTML = ''; return; }
+    const animLabel = animNameMap[w.attackAnim] || w.attackAnim;
+    const typeShort = w.itemType === 'OneHandedWeapon' ? '1H' : '2H';
+    const dmgParts = [];
+    ['slash','pierce','blunt','fire','frost','lightning','poison','spirit'].forEach(t => {
+      if (w[t]) dmgParts.push(`${w[t]} ${t.charAt(0).toUpperCase()+t.slice(1)}`);
+    });
+    info.innerHTML = `<strong style="color:#c9a84c;">${w.name}</strong> — ${typeShort} ${w.skillType} (${animLabel})<br>
+      Damage: ${dmgParts.join(' + ')} = <strong>${w.total}</strong><br>
+      Sustained DPS: <strong>${w.dps.toFixed(1)}</strong> | Backstab: ${w.backstab}x`;
+  });
+});
+
+function runDbComparison() {
+  const gwA = getDbcWeaponInfo('A');
+  const gwB = getDbcWeaponInfo('B');
+  const resultsDiv = document.getElementById('dbcResults');
+  if (!gwA || !gwB) {
+    resultsDiv.innerHTML = '<p style="text-align:center;color:#e74c3c;">Select both weapons.</p>';
+    return;
+  }
+
+  const targetDmg = parseFloat(document.getElementById('dbcDealt').value) || 5000;
+
+  // Map game weapon to the comparator simulation
+  function simDbWeapon(gw) {
+    const wRef = animToWeapon[gw.attackAnim];
+    const w = weapons.find(x => x.name === wRef);
+    if (!w) return null;
+
+    const baseDmgPerHit = gw.total;
+    const hitDmgs = w.chainMVs.map(mv => baseDmgPerHit * mv);
+    const effChainDmg = hitDmgs.reduce((s, d) => s + d, 0);
+
+    let skill = 0, xp = 0, xpNeeded = xpToNextLevel(0);
+    let cumDmg = 0, totalHits = 0, chainIdx = 0;
+
+    while (cumDmg < targetDmg && skill < 100) {
+      const hitDmg = hitDmgs[chainIdx] * skillMultiplier(skill);
+      cumDmg += hitDmg;
+      totalHits++;
+      chainIdx = (chainIdx + 1) % w.hits;
+      xp++;
+      if (xp >= xpNeeded && skill < 100) {
+        skill++;
+        xp = 0;
+        xpNeeded = xpToNextLevel(skill);
+      }
+    }
+    while (cumDmg < targetDmg) {
+      cumDmg += hitDmgs[chainIdx % w.hits] * skillMultiplier(100);
+      totalHits++;
+      chainIdx++;
+    }
+
+    const secPerHit = (w.cycleMs / 1000) / w.hits;
+    const totalTime = totalHits * secPerHit;
+    const currentDps = effChainDmg * skillMultiplier(skill) / (w.cycleMs / 1000);
+
+    // DPS breakdown by type
+    const breakdown = {};
+    const dpsBreakdown = {};
+    ['slash','pierce','blunt','fire','frost','lightning','poison','spirit'].forEach(t => {
+      breakdown[t] = gw[t] || 0;
+      if (gw[t] > 0) {
+        dpsBreakdown[t] = currentDps * (gw[t] / baseDmgPerHit);
+      }
+    });
+
+    return {
+      wName: gw.name, w, skill, totalHits, cumDmg, totalTime, currentDps,
+      baseDmgPerHit, effDmgBase: effChainDmg / w.hits,
+      breakdown, dpsBreakdown, secPerHit, skillType: gw.skillType
+    };
+  }
+
+  const a = simDbWeapon(gwA);
+  const b = simDbWeapon(gwB);
+  if (!a || !b) {
+    resultsDiv.innerHTML = '<p style="text-align:center;color:#e74c3c;">Could not map weapon animation to timing data.</p>';
+    return;
+  }
+
+  // Same skill type = shared skill level
+  const sameSkill = gwA.skillType === gwB.skillType;
+  if (sameSkill) {
+    const sharedSkill = Math.max(a.skill, b.skill);
+    // Recalculate DPS at shared skill
+    const recalc = (sim) => {
+      const effChainDmg = sim.w.chainMVs.reduce((s, mv) => s + sim.baseDmgPerHit * mv, 0);
+      sim.skill = sharedSkill;
+      sim.currentDps = effChainDmg * skillMultiplier(sharedSkill) / (sim.w.cycleMs / 1000);
+      sim.dpsBreakdown = {};
+      ['slash','pierce','blunt','fire','frost','lightning','poison','spirit'].forEach(t => {
+        if (sim.breakdown[t] > 0) {
+          sim.dpsBreakdown[t] = sim.currentDps * (sim.breakdown[t] / sim.baseDmgPerHit);
+        }
+      });
+    };
+    recalc(a);
+    recalc(b);
+  }
+
+  const maxDps = Math.max(a.currentDps || 1, b.currentDps || 1);
+  const aWins = a.currentDps >= b.currentDps;
+
+  function dpsBar(val, color, max) {
+    const pct = (val / max) * 100;
+    return `<div class="comp-bar" style="width:${pct}%;background:${color};"></div>
+            <span class="comp-bar-label">${val.toFixed(1)} DPS</span>`;
+  }
+
+  function breakdownStr(sim) {
+    if (!sim.dpsBreakdown) return '-';
+    return Object.entries(sim.dpsBreakdown)
+      .filter(([,v]) => v > 0)
+      .map(([t,v]) => `${v.toFixed(1)} ${t.charAt(0).toUpperCase()+t.slice(1)}`)
+      .join(' + ');
+  }
+
+  function dmgInputStr(sim) {
+    return Object.entries(sim.breakdown)
+      .filter(([,v]) => v > 0)
+      .map(([t,v]) => `${v} ${t.charAt(0).toUpperCase()+t.slice(1)}`)
+      .join(' + ');
+  }
+
+  resultsDiv.innerHTML = `
+    <table>
+      <thead>
+        <tr><th></th><th class="${aWins ? 'comp-winner' : 'comp-loser'}">${a.wName} (A)</th><th class="${!aWins ? 'comp-winner' : 'comp-loser'}">${b.wName} (B)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Base Dmg/Hit</td><td>${dmgInputStr(a)} = ${a.baseDmgPerHit}</td><td>${dmgInputStr(b)} = ${b.baseDmgPerHit}</td></tr>
+        <tr><td>Eff Avg Dmg/Hit (w/ chain MV)</td><td>${a.effDmgBase.toFixed(1)}</td><td>${b.effDmgBase.toFixed(1)}</td></tr>
+        <tr><td>Hits/sec</td><td>${a.w.hitsPerSec.toFixed(2)}</td><td>${b.w.hitsPerSec.toFixed(2)}</td></tr>
+        <tr><td>Damage Dealt</td><td>${Math.round(a.cumDmg).toLocaleString()}</td><td>${Math.round(b.cumDmg).toLocaleString()}</td></tr>
+        <tr><td>Total Hits</td><td>${a.totalHits.toLocaleString()}</td><td>${b.totalHits.toLocaleString()}</td></tr>
+        <tr><td>Time Spent Attacking</td><td>${a.totalTime ? formatTime(a.totalTime) : '-'}</td><td>${b.totalTime ? formatTime(b.totalTime) : '-'}</td></tr>
+        <tr><td>Skill Level Reached</td>
+          <td class="${a.skill > b.skill ? 'comp-winner' : ''}">${a.skill}${sameSkill ? ' (shared)' : ''}</td>
+          <td class="${b.skill > a.skill ? 'comp-winner' : ''}">${b.skill}${sameSkill ? ' (shared)' : ''}</td>
+        </tr>
+        <tr><td>Skill Multiplier</td><td>×${skillMultiplier(a.skill).toFixed(3)}</td><td>×${skillMultiplier(b.skill).toFixed(3)}</td></tr>
+        <tr><td>Effective DPS @ Skill</td>
+          <td class="${aWins ? 'comp-winner' : 'comp-loser'}">${a.currentDps.toFixed(1)}</td>
+          <td class="${!aWins ? 'comp-winner' : 'comp-loser'}">${b.currentDps.toFixed(1)}</td>
+        </tr>
+        <tr><td>DPS Breakdown</td><td>${breakdownStr(a)}</td><td>${breakdownStr(b)}</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;">
+      <div class="comp-bar-wrap">
+        <span style="width:120px;text-align:right;font-size:0.82em;overflow:hidden;text-overflow:ellipsis;">${a.wName}</span>
+        ${dpsBar(a.currentDps, '#ff6b6b', maxDps)}
+      </div>
+      <div class="comp-bar-wrap">
+        <span style="width:120px;text-align:right;font-size:0.82em;overflow:hidden;text-overflow:ellipsis;">${b.wName}</span>
+        ${dpsBar(b.currentDps, '#54a0ff', maxDps)}
+      </div>
+    </div>
+    <p style="color:#888;font-size:0.78em;margin-top:10px;text-align:center;">
+      ${a.currentDps === b.currentDps ? 'Tied!' :
+        `${aWins ? a.wName : b.wName} wins by ${Math.abs(a.currentDps - b.currentDps).toFixed(1)} DPS
+        (${((Math.max(a.currentDps, b.currentDps) / Math.min(a.currentDps, b.currentDps) - 1) * 100).toFixed(1)}% more)`}
+      ${sameSkill ? ' — same skill type (' + gwA.skillType + '), shared skill level ' + a.skill :
+        ` — ${a.wName} ${a.skillType} skill ${a.skill} vs ${b.wName} ${b.skillType} skill ${b.skill}`}
+    </p>
+  `;
+}
+
+// Initialize game weapons (embedded data)
+{
+  const skills = [...new Set(gameWeapons.map(w => w.skillType))].sort();
+  const sel = document.getElementById('wdb_filter_skill');
+  skills.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    sel.appendChild(opt);
+  });
+  // Populate comparator dropdowns
+  filterDbcDropdown('A');
+  filterDbcDropdown('B');
+  renderGameWeapons();
+}
+
+// Filter event listeners
+['wdb_search','wdb_filter_skill','wdb_filter_type'].forEach(id => {
+  document.getElementById(id).addEventListener(id === 'wdb_search' ? 'input' : 'change', renderGameWeapons);
+});
+</script>
+</body>
+</html>

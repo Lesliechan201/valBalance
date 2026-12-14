@@ -1,0 +1,54 @@
+# Player profile for the vanilla balance reports.
+# One file per player or per gear tier (below_avg / avg / above_avg / max for a biome).
+# Fields marked "lookup" are filled from the game-data catalog when left blank;
+# a value entered here overrides the catalog.
+schema_version: 1
+
+name: Example
+tier: avg            # below_avg | avg | above_avg | max | imported
+biome: Swamp         # biome this profile is meant to fight
+
+# Skills, 0-100. Only the weapon's skill affects damage; Blocking affects block/parry.
+skills:
+  weapon: 50         # skill used by the equipped weapon (resolved from the weapon type)
+  Blocking: 30
+  # any other skill name may be listed; unused ones are ignored
+
+# Equipment. Each slot holds one item or null.
+# Item fields:
+#   prefab:   game prefab name (e.g. ArmorIronChest)
+#   quality:  upgrade level, 1+
+#   effects:  Epic Loot / socket totals by effect name, e.g. {ModifyArmor: 15}
+#   stats:    optional overrides for catalog values (lookup)
+#     armor, armor_per_quality, damage {blunt, slash, pierce, fire, frost, lightning, poison, spirit},
+#     damage_per_quality {...}, block, block_per_quality, resistances {fire: resistant, ...}
+equipment:
+  helmet:   null
+  chest:    null
+  legs:     null
+  cape:     null     # Valheim's shoulder slot
+  utility1: null
+  utility2: null
+  trinket:  null
+  weapon:   null
+  offhand:  null     # shield, torch, or second weapon
+  # "+" : extra pieces beyond the default slots (unique items, ExtraSlots mods).
+  # Add as many as needed; any slot name may repeat (utility3, utility4, a second trinket...).
+  extra: []
+  # - {slot: utility3, prefab: Demister, quality: 1, effects: {}}
+
+# Foods currently eaten (vanilla: 3; add more if a mod allows extra food slots).
+# Each food's health/stamina/eitr/regen is looked up from the catalog; values here override it.
+foods: []
+  # - {prefab: SerpentStew}
+  # - {prefab: LoxPie, health: 33, stamina: 11}
+
+# Meads and other active buffs (resistance meads, Rested, set bonuses not tied to an item).
+buffs: []
+  # - MeadPoisonResist
+
+# Optional health/stamina overrides. Left blank, they are calculated as
+# base (25 health, 50 stamina) + foods + item effects.
+overrides:
+  health: null
+  stamina: null

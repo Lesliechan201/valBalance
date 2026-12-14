@@ -1,0 +1,25 @@
+schema_version: 1
+name: meadows-rags
+preset: vanilla
+biome: Meadows
+equipment:
+  helmet: null
+  chest:
+    prefab: ArmorRagsChest
+    quality: 2
+  legs:
+    prefab: ArmorRagsLegs
+    quality: 2
+  cape:
+    prefab: CapeDeerHide
+    quality: 2
+  utility1: null
+  utility2: null
+  trinket: null
+  weapon: null
+  offhand: null
+  extra: []
+foods: best
+effects: {}
+overrides:
+  health: null

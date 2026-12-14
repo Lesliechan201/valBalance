@@ -1,0 +1,27 @@
+schema_version: 1
+name: ashlands-embla
+preset: vanilla
+biome: AshLands
+equipment:
+  helmet:
+    prefab: HelmetMage_Ashlands
+    quality: 2
+  chest:
+    prefab: ArmorMageChest_Ashlands
+    quality: 2
+  legs:
+    prefab: ArmorMageLegs_Ashlands
+    quality: 2
+  cape:
+    prefab: CapeAsh
+    quality: 2
+  utility1: null
+  utility2: null
+  trinket: null
+  weapon: null
+  offhand: null
+  extra: []
+foods: best
+effects: {}
+overrides:
+  health: null

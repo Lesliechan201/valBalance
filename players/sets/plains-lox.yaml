@@ -1,0 +1,27 @@
+schema_version: 1
+name: plains-lox
+preset: vanilla
+biome: Plains
+equipment:
+  helmet:
+    prefab: HelmetLox
+    quality: 2
+  chest:
+    prefab: ArmorLoxChest
+    quality: 2
+  legs:
+    prefab: ArmorLoxLegs
+    quality: 2
+  cape:
+    prefab: CapeLox
+    quality: 2
+  utility1: null
+  utility2: null
+  trinket: null
+  weapon: null
+  offhand: null
+  extra: []
+foods: best
+effects: {}
+overrides:
+  health: null

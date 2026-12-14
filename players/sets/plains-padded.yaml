@@ -1,0 +1,27 @@
+schema_version: 1
+name: plains-padded
+preset: vanilla
+biome: Plains
+equipment:
+  helmet:
+    prefab: HelmetPadded
+    quality: 2
+  chest:
+    prefab: ArmorPaddedCuirass
+    quality: 2
+  legs:
+    prefab: ArmorPaddedGreaves
+    quality: 2
+  cape:
+    prefab: CapeLox
+    quality: 2
+  utility1: null
+  utility2: null
+  trinket: null
+  weapon: null
+  offhand: null
+  extra: []
+foods: best
+effects: {}
+overrides:
+  health: null

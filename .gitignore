@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 workbench-source/Balance/player-imports/
 workbench-source/Balance/workbench.local.html
+# Built from local game/mod files (python -m valdb.build) and imported characters
+db/
+out/

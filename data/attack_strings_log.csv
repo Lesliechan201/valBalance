@@ -1,0 +1,24 @@
+animation,string_name,hit,anim_speed,delta_ms,delta_s,total_ms,pct_vs_normal,mv,mv_sum
+knife_secondary,double_secondary_neutral,1,0.5,1138,1.138,2018,33.6,3,6
+knife_secondary,double_secondary_neutral,2,1.5,880,0.880,,,3,
+knife_stab+secondary,stab_c0_triple_s0,1,1.5,540,0.540,2156,2x hits in 5% more time,1,10
+knife_stab+secondary,stab_c0_triple_s0,2,1.5,737,0.737,,,3,
+knife_stab+secondary,stab_c0_triple_s0,3,2,202,0.202,,,3,
+knife_stab+secondary,stab_c0_triple_s0,4,1.5,677,0.677,,,3,
+knife_secondary,jump_cancel_4x_s0,1,1.0,1342,1.342,1139,81% faster than 4x normal secondary,3,12
+knife_secondary,jump_cancel_4x_s0,2,1.5,261,0.261,,,3,
+knife_secondary,jump_cancel_4x_s0,3,2.0,194,0.194,,,3,
+knife_secondary,jump_cancel_4x_s0,4,1.5,684,0.684,,,3,
+knife_stab,block_cancel_1c0_2c0_2c2,1,1.5,540,0.540,1080,5 hits in 1.08s,1,7
+knife_stab,block_cancel_1c0_2c0_2c2,2,1.5,738,0.738,,,1,
+knife_stab,block_cancel_1c0_2c0_2c2,3,2.0,201,0.201,,,1,
+knife_stab,block_cancel_1c0_2c0_2c2,4,2.0,557,0.557,,,2,
+knife_stab,block_cancel_1c0_2c0_2c2,5,2.5,322,0.322,,,2,
+knife_secondary,jc_3x_s0,1,0.5,,,,1477,3,9
+knife_secondary,jc_3x_s0,2,0.5,600,0.600,,,3,
+knife_secondary,jc_3x_s0,3,1.5,877,0.877,,,3,
+knife_stab,emote_cancel_5x,1,1.0,,,,1483,1,7
+knife_stab,emote_cancel_5x,2,1.5,402,0.402,,,1,
+knife_stab,emote_cancel_5x,3,2.0,202,0.202,,,1,
+knife_stab,emote_cancel_5x,4,2.0,560,0.560,,,2,
+knife_stab,emote_cancel_5x,5,2.5,319,0.319,,,2,

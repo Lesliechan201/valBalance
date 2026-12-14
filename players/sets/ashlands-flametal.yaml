@@ -1,0 +1,27 @@
+schema_version: 1
+name: ashlands-flametal
+preset: vanilla
+biome: AshLands
+equipment:
+  helmet:
+    prefab: HelmetFlametal
+    quality: 2
+  chest:
+    prefab: ArmorFlametalChest
+    quality: 2
+  legs:
+    prefab: ArmorFlametalLegs
+    quality: 2
+  cape:
+    prefab: CapeAsh
+    quality: 2
+  utility1: null
+  utility2: null
+  trinket: null
+  weapon: null
+  offhand: null
+  extra: []
+foods: best
+effects: {}
+overrides:
+  health: null
