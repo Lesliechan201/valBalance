@@ -7,3 +7,7 @@ workbench-source/Balance/workbench.local.html
 # Built from local game/mod files (python -m valdb.build) and imported characters
 db/
 out/
+# Vanilla profile built by python -m valdb.scrape --baseline
+.cache/
+# Built by python -m valdb.armorview
+web/armor.html

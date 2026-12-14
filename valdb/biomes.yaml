@@ -1,0 +1,952 @@
+# Biome of every armor set, utility item, trinket and food: drives Limited mode in the armor view.
+# STATUS: DRAFT, needs review. Mod sets and mod utility/trinket items are placed by the highest-tier
+# biome of any material in their recipes, following crafted intermediates (fittings, leathers, molds,
+# upgrade-from pieces) and the server's UpgraderN tokens (N = biome index). The material table lives in
+# the placement script; 'draft:' names the deciding materials. Vanilla sets keep their known biome.
+# 'alternates' are other items for a slot (e.g. a second helmet variant); they appear in the piece pickers.
+# Slots were read from prefab names, then from the in-game name token for the rest (sven2 = $item_SvenHelm2).
+# unassigned_foods have food values but no biome yet; not_eaten are ingredients with food
+# values (raw meat, eggs, oven items) that cannot be eaten as-is, so they are never picked.
+# Creature biomes come from workbench-source/Balance/creature-roles.yaml, not this file.
+schema_version: 1
+biomes:
+- Meadows
+- BlackForest
+- Swamp
+- Mountain
+- Plains
+- Mistlands
+- AshLands
+- DeepNorth
+sets:
+  meadows-rags:
+    biome: Meadows
+    source: vanilla
+    pieces:
+      chest: ArmorRagsChest
+      legs: ArmorRagsLegs
+      cape: CapeDeerHide
+  meadows-leather:
+    biome: Meadows
+    source: vanilla
+    pieces:
+      helmet: HelmetLeather
+      chest: ArmorLeatherChest
+      legs: ArmorLeatherLegs
+      cape: CapeDeerHide
+  blackforest-troll:
+    biome: BlackForest
+    source: vanilla
+    pieces:
+      helmet: HelmetTrollLeather
+      chest: ArmorTrollLeatherChest
+      legs: ArmorTrollLeatherLegs
+      cape: CapeTrollHide
+  blackforest-bronze:
+    biome: BlackForest
+    source: vanilla
+    pieces:
+      helmet: HelmetBronze
+      chest: ArmorBronzeChest
+      legs: ArmorBronzeLegs
+      cape: CapeTrollHide
+  swamp-iron:
+    biome: Swamp
+    source: vanilla
+    pieces:
+      helmet: HelmetIron
+      chest: ArmorIronChest
+      legs: ArmorIronLegs
+      cape: CapeTrollHide
+  swamp-root:
+    biome: Swamp
+    source: vanilla
+    pieces:
+      helmet: HelmetRoot
+      chest: ArmorRootChest
+      legs: ArmorRootLegs
+      cape: CapeTrollHide
+  mountain-silver:
+    biome: Mountain
+    source: vanilla
+    pieces:
+      helmet: HelmetDrake
+      chest: ArmorWolfChest
+      legs: ArmorWolfLegs
+      cape: CapeWolf
+  mountain-fenris:
+    biome: Mountain
+    source: vanilla
+    pieces:
+      helmet: HelmetFenring
+      chest: ArmorFenringChest
+      legs: ArmorFenringLegs
+      cape: CapeWolf
+  plains-padded:
+    biome: Plains
+    source: vanilla
+    pieces:
+      helmet: HelmetPadded
+      chest: ArmorPaddedCuirass
+      legs: ArmorPaddedGreaves
+      cape: CapeLox
+  plains-lox:
+    biome: Plains
+    source: vanilla
+    pieces:
+      helmet: HelmetLox
+      chest: ArmorLoxChest
+      legs: ArmorLoxLegs
+      cape: CapeLox
+  mistlands-carapace:
+    biome: Mistlands
+    source: vanilla
+    pieces:
+      helmet: HelmetCarapace
+      chest: ArmorCarapaceChest
+      legs: ArmorCarapaceLegs
+      cape: CapeFeather
+  mistlands-eitr:
+    biome: Mistlands
+    source: vanilla
+    pieces:
+      helmet: HelmetMage
+      chest: ArmorMageChest
+      legs: ArmorMageLegs
+      cape: CapeFeather
+  ashlands-flametal:
+    biome: AshLands
+    source: vanilla
+    pieces:
+      helmet: HelmetFlametal
+      chest: ArmorFlametalChest
+      legs: ArmorFlametalLegs
+      cape: CapeAsh
+  ashlands-askvin:
+    biome: AshLands
+    source: vanilla
+    pieces:
+      helmet: HelmetAshlandsMediumHood
+      chest: ArmorAshlandsMediumChest
+      legs: ArmorAshlandsMediumlegs
+      cape: CapeAsksvin
+  ashlands-embla:
+    biome: AshLands
+    source: vanilla
+    pieces:
+      helmet: HelmetMage_Ashlands
+      chest: ArmorMageChest_Ashlands
+      legs: ArmorMageLegs_Ashlands
+      cape: CapeAsh
+  deepnorth-heavy:
+    biome: DeepNorth
+    source: vanilla
+    pieces:
+      helmet: HelmetDNHeavy
+      chest: ArmorDeepNorthHeavyChest
+      legs: ArmorDeepNorthHeavylegs
+      cape: CapeDeepNorth
+  deepnorth-medium:
+    biome: DeepNorth
+    source: vanilla
+    pieces:
+      helmet: HelmetDNMediumHood
+      chest: ArmorDeepNorthMediumChest
+      legs: ArmorDeepNorthMediumlegs
+      cape: CapeDeepNorth
+  deepnorth-mage:
+    biome: DeepNorth
+    source: vanilla
+    pieces:
+      helmet: HelmetDNMage
+      chest: ArmorDeepNorthMageChest
+      legs: ArmorDeepNorthMagelegs
+      cape: CapeDeepNorthMage
+  ashen-exile:
+    biome: AshLands
+    source: Dreanegade
+    draft: 'highest material: AskHide, CelestialFeather, CharcoalResin, FlametalNew'
+    pieces:
+      helmet: ArmorAshenExileHelmet_DO
+      chest: ArmorAshenExileChest_DO
+      legs: ArmorAshenExileLegs_DO
+  black-juggernaut:
+    biome: Plains
+    source: Dreanegade
+    draft: 'highest material: BlackMetal, LinenThread, LoxPelt, Tar'
+    pieces:
+      helmet: ArmorBlackJuggernautHelmet_DO
+      chest: ArmorBlackJuggernautChest_DO
+      legs: ArmorBlackJuggernautLegs_DO
+      cape: ArmorBlackJuggernautCape_DO
+  bloodcaller:
+    biome: DeepNorth
+    source: Dreanegade
+    draft: 'highest material: Gold, MooseHide, NornThread'
+    pieces:
+      helmet: ArmorBloodcallerHelmet_DO
+      chest: ArmorBloodcallerChest_DO
+      legs: ArmorBloodcallerLegs_DO
+      cape: ArmorBloodcallerCape_DO
+  bog-cultist:
+    biome: Swamp
+    source: Dreanegade
+    draft: 'highest material: Iron'
+    pieces:
+      helmet: ArmorBogCultistHelmet_DO
+      chest: ArmorBogCultistChest_DO
+      legs: ArmorBogCultistLegs_DO
+      cape: ArmorBogCultistCape_DO
+  captain:
+    biome: Swamp
+    source: Dreanegade
+    draft: 'highest material: Iron'
+    pieces:
+      helmet: ArmorCaptainHelmet_DO
+      chest: ArmorCaptainChest_DO
+      legs: ArmorCaptainLegs_DO
+      cape: ArmorCaptainCape_DO
+  charred-warlord:
+    biome: AshLands
+    source: Dreanegade
+    draft: 'highest material: AskHide, CharcoalResin, Charredskull, FlametalNew'
+    pieces:
+      helmet: ArmorCharredWarlordHelmet_DO
+      chest: ArmorCharredWarlordChest_DO
+      legs: ArmorCharredWarlordLegs_DO
+      cape: ArmorCharredWarlordCape_DO
+  crusader:
+    biome: Swamp
+    source: Dreanegade
+    draft: 'highest material: Iron'
+    pieces:
+      helmet: ArmorCrusaderHelmet_DO
+      chest: ArmorCrusaderChest_DO
+      legs: ArmorCrusaderLegs_DO
+      cape: ArmorCrusaderCape_DO
+  deathcaller:
+    biome: Swamp
+    source: Dreanegade
+    draft: 'highest material: Iron'
+    pieces:
+      helmet: ArmorDeathcallerHelmet_DO
+      chest: ArmorDeathcallerChest_DO
+      legs: ArmorDeathcallerLegs_DO
+      cape: ArmorDeathcallerCape_DO
+  demon-hunter:
+    biome: AshLands
+    source: Dreanegade
+    draft: 'highest material: AskHide, CharcoalResin, FlametalNew'
+    pieces:
+      helmet: ArmorDemonHunterHelmet_DO
+      chest: ArmorDemonHunterChest_DO
+      legs: ArmorDemonHunterLegs_DO
+  dread-renegade:
+    biome: Plains
+    source: Dreanegade
+    draft: 'highest material: Barley, BlackMetal, LinenThread, LoxPelt'
+    pieces:
+      helmet: ArmorDreadRenegadeHelmet_DO
+      chest: ArmorDreadRenegadeChest_DO
+      legs: ArmorDreadRenegadeLegs_DO
+  emir:
+    biome: Plains
+    source: Dreanegade
+    draft: 'highest material: BlackMetal, LinenThread, LoxPelt, Tar'
+    pieces:
+      helmet: ArmorEmirHelmet_DO
+      chest: ArmorEmirChest_DO
+      legs: ArmorEmirLegs_DO
+      cape: ArmorEmirCape_DO
+  firecaller:
+    biome: Plains
+    source: Dreanegade
+    draft: 'highest material: BlackMetal, LinenThread, LoxPelt, Tar'
+    pieces:
+      helmet: ArmorFirecallerHelmet_DO
+      chest: ArmorFirecallerChest_DO
+      legs: ArmorFirecallerLegs_DO
+      cape: ArmorFirecallerCape_DO
+  forest-sentinel:
+    biome: BlackForest
+    source: Dreanegade
+    draft: 'highest material: AncientSeed, Bronze, Copper, Thistle'
+    pieces:
+      helmet: ArmorForestSentinelHelmet_DO
+      chest: ArmorForestSentinelChest_DO
+      legs: ArmorForestSentinelLegs_DO
+      cape: ArmorForestSentinelCape_DO
+  frostcaller:
+    biome: Mountain
+    source: Dreanegade
+    draft: 'highest material: FreezeGland, Silver, WolfHairBundle, WolfPelt'
+    pieces:
+      helmet: ArmorFrostcallerHelmet_DO
+      chest: ArmorFrostcallerChest_DO
+      legs: ArmorFrostcallerLegs_DO
+      cape: ArmorFrostcallerCape_DO
+  frostpeak-harrier:
+    biome: Mountain
+    source: Dreanegade
+    draft: 'highest material: FreezeGland, Silver, TrophyWolf, WolfPelt'
+    pieces:
+      helmet: ArmorFrostpeakHarrierHelmet_DO
+      chest: ArmorFrostpeakHarrierChest_DO
+      legs: ArmorFrostpeakHarrierLegs_DO
+  golden-strider:
+    biome: Plains
+    source: Dreanegade
+    draft: 'highest material: BlackMetal, LinenThread, LoxPelt, Tar'
+    pieces:
+      helmet: ArmorGoldenStriderHelmet_DO
+      chest: ArmorGoldenStriderChest_DO
+      legs: ArmorGoldenStriderLegs_DO
+  grave-mercenary:
+    biome: Swamp
+    source: Dreanegade
+    draft: 'highest material: Iron'
+    pieces:
+      helmet: ArmorGraveMercenaryHelmet_DO
+      chest: ArmorGraveMercenaryChest_DO
+      legs: ArmorGraveMercenaryLegs_DO
+  legionary:
+    biome: BlackForest
+    source: Dreanegade
+    draft: 'highest material: Bronze, Copper, Thistle, Tin'
+    pieces:
+      helmet: ArmorLegionaryHelmet_DO
+      chest: ArmorLegionaryChest_DO
+      legs: ArmorLegionaryLegs_DO
+  lightcaller:
+    biome: Mistlands
+    source: Dreanegade
+    draft: 'highest material: BlackCore, Eitr'
+    pieces:
+      helmet: ArmorLightcallerHelmet_DO
+      chest: ArmorLightcallerChest_DO
+      legs: ArmorLightcallerLegs_DO
+      cape: ArmorLightcallerCape_DO
+  miner:
+    biome: BlackForest
+    source: Dreanegade
+    draft: 'highest material: Bronze, Copper, Thistle, Tin'
+    pieces:
+      helmet: ArmorMinerHelmet_DO
+      chest: ArmorMinerChest_DO
+      legs: ArmorMinerLegs_DO
+  mushroomcaller:
+    biome: BlackForest
+    source: Dreanegade
+    draft: 'highest material: GreydwarfEye, RoundLog, SurtlingCore, Thistle'
+    pieces:
+      helmet: ArmorMushroomcallerHelmet_DO
+      chest: ArmorMushroomcallerChest_DO
+      legs: ArmorMushroomcallerLegs_DO
+      cape: ArmorMushroomcallerCape_DO
+  nocturne-arrow:
+    biome: Mistlands
+    source: Dreanegade
+    draft: 'highest material: Sap, ScaleHide'
+    pieces:
+      helmet: ArmorNocturneArrowHelmet_DO
+      chest: ArmorNocturneArrowChest_DO
+      legs: ArmorNocturneArrowLegs_DO
+      cape: ArmorNocturneArrowCape_DO
+  nocturne-blade:
+    biome: Mistlands
+    source: Dreanegade
+    draft: 'highest material: Sap, ScaleHide'
+    pieces:
+      helmet: ArmorNocturneBladeHelmet_DO
+      chest: ArmorNocturneBladeChest_DO
+      legs: ArmorNocturneBladeLegs_DO
+      cape: ArmorNocturneBladeCape_DO
+  oni:
+    biome: AshLands
+    source: Dreanegade
+    draft: 'highest material: AskHide, BonemawSerpentTooth, CharcoalResin, CharredBone'
+    pieces:
+      helmet: ArmorOniHelmet_DO
+      chest: ArmorOniChest_DO
+      legs: ArmorOniLegs_DO
+  plague:
+    biome: Swamp
+    source: Dreanegade
+    draft: 'highest material: Iron'
+    pieces:
+      helmet: ArmorPlagueHelmet_DO
+      chest: ArmorPlagueChest_DO
+      legs: ArmorPlagueLegs_DO
+      cape: ArmorPlagueCape_DO
+  sailor:
+    biome: Swamp
+    source: Dreanegade
+    draft: 'highest material: Iron'
+    pieces:
+      helmet: ArmorSailorHelmet_DO
+      chest: ArmorSailorChest_DO
+      legs: ArmorSailorLegs_DO
+      cape: ArmorSailorCape_DO
+  sapphire-falcon:
+    biome: Mistlands
+    source: Dreanegade
+    draft: 'highest material: Carapace, Sap, ScaleHide'
+    pieces:
+      helmet: ArmorSapphireFalconHelmet_DO
+      chest: ArmorSapphireFalconChest_DO
+      legs: ArmorSapphireFalconLegs_DO
+  shogun:
+    biome: Plains
+    source: Dreanegade
+    draft: 'highest material: BlackMetal, LinenThread, LoxPelt, Tar'
+    pieces:
+      helmet: ArmorShogunHelmet_DO
+      chest: ArmorShogunChest_DO
+      legs: ArmorShogunLegs_DO
+      cape: ArmorShogunCape_DO
+  silent-thorn:
+    biome: BlackForest
+    source: Dreanegade
+    draft: 'highest material: Bronze, Copper, Thistle, Tin'
+    pieces:
+      helmet: ArmorSilentThornHelmet_DO
+      chest: ArmorSilentThornChest_DO
+      legs: ArmorSilentThornLegs_DO
+  snow-talon:
+    biome: Mountain
+    source: Dreanegade
+    draft: 'highest material: FreezeGland, Silver, WolfPelt'
+    pieces:
+      helmet: ArmorSnowTalonHelmet_DO
+      chest: ArmorSnowTalonChest_DO
+      legs: ArmorSnowTalonLegs_DO
+      cape: ArmorSnowTalonCape_DO
+  stonecaller:
+    biome: Plains
+    source: Dreanegade
+    draft: 'highest material: LinenThread, LoxPelt, Tar'
+    pieces:
+      helmet: ArmorStonecallerHelmet_DO
+      chest: ArmorStonecallerChest_DO
+      legs: ArmorStonecallerLegs_DO
+      cape: ArmorStonecallerCape_DO
+  stormcaller:
+    biome: AshLands
+    source: Dreanegade
+    draft: 'highest material: FlametalNew, MorgenSinew'
+    pieces:
+      helmet: ArmorStormcallerHelmet_DO
+      chest: ArmorStormcallerChest_DO
+      legs: ArmorStormcallerLegs_DO
+      cape: ArmorStormcallerCape_DO
+  totemcaller:
+    biome: BlackForest
+    source: Dreanegade
+    draft: 'highest material: Bronze, Coal, Copper, GreydwarfEye'
+    pieces:
+      helmet: ArmorTotemcallerHelmet_DO
+      chest: ArmorTotemcallerChest_DO
+      legs: ArmorTotemcallerLegs_DO
+      cape: ArmorTotemcallerCape_DO
+  windcaller:
+    biome: Mistlands
+    source: Dreanegade
+    draft: 'highest material: Eitr, JuteBlue, Sap, ScaleHide'
+    pieces:
+      helmet: ArmorWindcallerHelmet_DO
+      chest: ArmorWindcallerChest_DO
+      legs: ArmorWindcallerLegs_DO
+      cape: ArmorWindcallerCape_DO
+  wukong:
+    biome: Mistlands
+    source: Dreanegade
+    draft: 'highest material: Carapace, Sap, ScaleHide'
+    pieces:
+      helmet: ArmorWukongHelmet_DO
+      chest: ArmorWukongChest_DO
+      legs: ArmorWukongLegs_DO
+      cape: ArmorWukongCape_DO
+  king-of-the-necks:
+    biome: BlackForest
+    source: Southsil
+    draft: 'highest material: BoneFragments'
+    pieces:
+      helmet: neckhelm
+      chest: neckchest
+      legs: necklegs
+  chieftain-boar:
+    biome: BlackForest
+    source: Southsil
+    draft: 'highest material: SurtlingCore'
+    pieces:
+      helmet: chiefhelmboar
+  chieftain-deer:
+    biome: BlackForest
+    source: Southsil
+    draft: 'highest material: SurtlingCore'
+    pieces:
+      helmet: chiefhelmdeer
+  trollfighter:
+    biome: BlackForest
+    source: Southsil
+    draft: 'highest material: BoneFragments, Bronze, Copper, Tin'
+    pieces:
+      helmet: bronzetrollhelm
+      chest: trollchest
+      legs: trolllegs
+  knighthood:
+    biome: Swamp
+    source: Southsil
+    draft: 'highest material: Chain, Guck, Iron, TrophySerpent'
+    pieces:
+      helmet: knighthelm
+      chest: knightchest
+      legs: knightlegs
+  undead:
+    biome: Swamp
+    source: Southsil
+    draft: 'highest material: Iron, TrophyBonemass, TrophyDraugrElite, WitheredBone'
+    pieces:
+      helmet: swamphelm
+      chest: swampchest
+      legs: swamplegs
+  whitefang-s-blessing:
+    biome: Mountain
+    source: Southsil
+    draft: 'highest material: Silver, TrophyCultist_Hildir, WolfClaw, WolfHairBundle'
+    pieces:
+      helmet: heavywolfhelm
+      chest: heavywolfchest
+      legs: heavywolflegs
+  enchanted-stone:
+    biome: Mountain
+    source: Southsil
+    draft: 'highest material: Crystal, JuteRed, Silver, TrophySGolem'
+    pieces:
+      helmet: skoghelm
+      chest: skogchest
+      legs: skoglegs
+  shieldmaiden:
+    biome: Plains
+    source: Southsil
+    draft: 'highest material: LinenThread'
+    pieces:
+      helmet: norahhelm
+      chest: norahchest
+      legs: norahlegs
+    alternates:
+      helmet:
+      - norahhelmalt
+  sven-s-aim:
+    biome: Plains
+    source: Southsil
+    draft: 'highest material: LinenThread, LoxPelt'
+    pieces:
+      helmet: sven
+      chest: svenchest
+      legs: svenlegs
+  wraith:
+    biome: Swamp
+    source: Southsil
+    draft: 'highest material: Chain, Ectoplasm, Iron, TrophyWraith'
+    pieces:
+      helmet: ss_lightwraithhelm
+      chest: ss_lightwraith
+      legs: ss_lightwraith_legs
+      cape: ss_cape_lightwraith
+  pestilent:
+    biome: Swamp
+    source: Southsil
+    draft: 'highest material: Guck, Iron, TrophyBlob, TrophyDraugr'
+    pieces:
+      helmet: bonetitanhelm
+      chest: bonetitanchest
+      legs: bonetitanlegs
+  bjorn-s-might:
+    biome: Plains
+    source: Southsil
+    draft: 'highest material: BlackMetal'
+    pieces:
+      helmet: bearhelm
+      chest: bearchest
+      legs: bearlegs
+  loxgol:
+    biome: Plains
+    source: Southsil
+    draft: 'highest material: BlackMetal, TrophyGoblinShaman, TrophyLox'
+    pieces:
+      helmet: loxhunthelm
+      chest: loxhuntchest
+      legs: loxhuntlegs
+  barbarian:
+    biome: Plains
+    source: Southsil
+    draft: 'highest material: BlackMetal, LoxPelt, Tar, TrophyGoblinBruteBrosBrute'
+    pieces:
+      helmet: ss_barbhelm
+      chest: ss_barbchest
+      legs: ss_barblegs
+  moonlight:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: JuteBlue'
+    pieces:
+      helmet: obswolfhelm
+      chest: obswolfchest
+      legs: obswolflegs
+  gjall-hunter:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: Carapace, Mandible, TrophyGjall'
+    pieces:
+      helmet: heavycarhelm
+      chest: heavycarchest
+      legs: heavycarlegs
+  frostbite:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: Eitr, JuteBlue'
+    pieces:
+      helmet: frostmagehelm
+      chest: frostmagechest
+      legs: frostmagelegs
+  druidic:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: Sap, ScaleHide, YggdrasilWood'
+    pieces:
+      helmet: druidhelm
+      chest: druidchest
+      legs: druidlegs
+  runic:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: BlackCore, Eitr'
+    pieces:
+      helmet: runeknighthelm
+      chest: runeknightchest
+      legs: runeknightlegs
+  j-tunn-born:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: BlackMarble, JuteBlue, TrophySeekerBrute'
+    pieces:
+      helmet: bearhelm2
+      chest: bearchest2
+      legs: bearlegs2
+  blademaster:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: JuteBlue, TrophySeeker, TrophySeekerBrute, YggdrasilWood'
+    pieces:
+      helmet: samuraihelm
+      chest: samuraichest
+      legs: samurailegs
+  ascended:
+    biome: Mistlands
+    source: Southsil
+    draft: 'highest material: DvergrKeyFragment, Eitr, ScaleHide, TrophySeekerQueen'
+    pieces:
+      helmet: valkhelm
+      chest: valkchest
+      legs: valklegs
+  demonic:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: warlordhelm
+      chest: warlordchest
+      legs: warlordlegs
+  yagluth-s-chosen:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: ss_wraithhelm
+      chest: ss_wraithchest
+      legs: ss_wraithlegs
+  sainthood:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: stjudehelm
+      chest: stjudechest
+      legs: stjudelegs
+  unspoken-fear:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: heavybearhelm
+      chest: heavybearchest
+      legs: heavybearlegs
+  dragon-blood:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: lagihelmalt
+      chest: lagichest
+      legs: lagipants
+  frenzied:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew, MorgenHeart, MorgenSinew, TrophyMorgen'
+    pieces:
+      helmet: ss_korokhelm
+      chest: ss_korokchest
+      legs: ss_koroklegs
+  dragon-lord:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: ss_dragonlordhelm
+      chest: ss_dragonlordchest
+      legs: ss_dragonlordlegs
+  deep-north:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: trueskoghelm
+      chest: trueskogchest
+      legs: trueskoglegs
+  dragon-queen-s-blessing:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: sven2
+      chest: sven2chest
+      legs: sven2legs
+    alternates:
+      helmet:
+      - sven3
+  gift-of-thetis:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: ss_frodehelm
+      chest: ss_frodechest
+      legs: ss_frodelegs
+  pureheart:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew, MorgenHeart, MorgenSinew, TrophyMorgen'
+    pieces:
+      helmet: ss_storrhelm
+      chest: ss_storrchest
+      legs: ss_storrlegs
+  ragnarok:
+    biome: AshLands
+    source: Southsil
+    draft: 'highest material: FlametalNew'
+    pieces:
+      helmet: wshelm
+      chest: wschest
+      legs: wslegs
+utility:
+  ArmorBogCultistBelt_DO: Swamp
+  ArmorCaptainBelt_DO: Swamp
+  ArmorCrusaderBelt_DO: Swamp
+  ArmorForestSentinelBelt_DO: BlackForest
+  ArmorGraveMercenaryBag_DO: Swamp
+  ArmorLegionaryBelt_DO: BlackForest
+  ArmorMinerBag_DO: BlackForest
+  ArmorMinerBelt_DO: BlackForest
+  ArmorPlagueBelt_DO: Swamp
+  ArmorSailorBelt_DO: Swamp
+  ArmorSapphireFalconUtility_DO: Mistlands
+  ArmorTotemcallerUtility_DO: BlackForest
+  ArmorWindcallerUtility_DO: Mistlands
+  BeltStrength: Plains
+  Demister: Mistlands
+  Wishbone: Swamp
+trinkets:
+  ArmorAshenExileTrinket_DO: AshLands
+  ArmorBloodcallerTrinket_DO: DeepNorth
+  ArmorCrusaderTrinket_DO: Swamp
+  ArmorDemonHunterTrinket_DO: AshLands
+  ArmorFrostpeakHarrierTrinket_DO: Mountain
+  ArmorInspirationTrinketAshlands_DO: AshLands
+  ArmorInspirationTrinketBlackforest_DO: BlackForest
+  ArmorInspirationTrinketMistlands_DO: Mistlands
+  ArmorInspirationTrinketMountain_DO: Mountain
+  ArmorInspirationTrinketPlains_DO: Plains
+  ArmorInspirationTrinketSwamp_DO: Swamp
+  ArmorSailorTrinket_DO: Swamp
+  TrinketBlackDamageHealth: Plains
+  TrinketBlackStamina: Plains
+  TrinketBloodGoldHealth: DeepNorth
+  TrinketBloodGoldStamina: DeepNorth
+  TrinketBronzeHealth: BlackForest
+  TrinketBronzeStamina: BlackForest
+  TrinketCarapaceEitr: Mistlands
+  TrinketChitinSwim: Mistlands
+  TrinketFlametalEitr: AshLands
+  TrinketFlametalStaminaHealth: AshLands
+  TrinketIronHealth: Swamp
+  TrinketIronStamina: Swamp
+  TrinketScaleStaminaDamage: Swamp
+  TrinketSilverDamage: Mountain
+  TrinketSilverResist: Mountain
+foods:
+  Meadows:
+  - Raspberry
+  - Honey
+  - Mushroom
+  - CookedMeat
+  - NeckTailGrilled
+  - CookedDeerMeat
+  - FeastMeadows
+  BlackForest:
+  - Blueberries
+  - MushroomYellow
+  - Carrot
+  - QueensJam
+  - CarrotSoup
+  - BoarJerky
+  - DeerStew
+  - MinceMeatSauce
+  - FishCooked
+  - CookedBjornMeat
+  - PulledBear
+  - FeastBlackforest
+  - FoodEitrBlackforestCookieRiko_DO
+  - FoodEitrBlackForestDessert_DO
+  - FoodEitrBlackForestDrink_DO
+  Swamp:
+  - ShocklateSmoothie
+  - TurnipStew
+  - Sausages
+  - BlackSoup
+  - FeastSwamps
+  - FoodEitrSwampCookieRiko_DO
+  - FoodEitrSwampDessert_DO
+  - FoodEitrSwampDrink_DO
+  Mountain:
+  - Onion
+  - OnionSoup
+  - Eyescream
+  - WolfJerky
+  - CookedWolfMeat
+  - WolfMeatSkewer
+  - FeastMountains
+  - FoodEitrMountainCookieRiko_DO
+  - FoodEitrMountainDessert_DO
+  - FoodEitrMountainDrink_DO
+  Plains:
+  - Cloudberry
+  - Bread
+  - BloodPudding
+  - CookedLoxMeat
+  - FishWraps
+  - LoxPie
+  - FeastPlains
+  - FoodEitrPlainsCookieRiko_DO
+  - FoodEitrPlainsDessert_DO
+  - FoodEitrPlainsDrink_DO
+  Mistlands:
+  - MushroomJotunPuffs
+  - MushroomMagecap
+  - RoyalJelly
+  - MagicallyStuffedShroom
+  - Salad
+  - YggdrasilPorridge
+  - MushroomOmelette
+  - SeekerAspic
+  - FishAndBread
+  - CookedEgg
+  - CookedBugMeat
+  - CookedChickenMeat
+  - CookedHareMeat
+  - HoneyGlazedChicken
+  - MeatPlatter
+  - MisthareSupreme
+  - FeastMistlands
+  - FoodEitrMistlandsCookieRiko_DO
+  AshLands:
+  - Vineberry
+  - MushroomSmokePuff
+  - Fiddleheadfern
+  - SizzlingBerryBroth
+  - SparklingShroomshake
+  - SpicyMarmalade
+  - ScorchingMedley
+  - MarinatedGreens
+  - RoastedCrustPie
+  - CookedAsksvinMeat
+  - CookedVoltureMeat
+  - CookedBoneMawSerpentMeat
+  - FierySvinstew
+  - MashedMeat
+  - PiquantPie
+  - FeastAshlands
+  - FoodEitrAshlandsCookieRiko_DO
+  DeepNorth:
+  - Lingonberry
+  - Kale
+  - KaleChips
+  - Oat
+  - OatMilk
+  - Poteitr
+  - BakedPoteitr
+  - Lingondricka
+  - MeatballsMashedPoteitr
+  - OvenPancake
+  - Pancakes
+  - OatmealLingonberryJam
+  - VikingCupcake
+  - FishSoup
+  - CookedMooseMeat
+  - CookedSealBlubber
+  - SmokedMooseMeat
+  - MooseKebab
+  - SealSoup
+  - FeastDeepNorth
+serpent_foods:
+- SerpentMeatCooked
+- SerpentStew
+- FeastOceans
+unassigned_foods:
+- FoodEitrMoonCookieRiko_DO
+- FoodEitrSunCookieRiko_DO
+- GlowWorm
+- Larva
+- MushroomBlue
+- SmokedFish
+not_eaten:
+- AsksvinEgg
+- AsksvinMeat
+- BakedPoteitrUncooked
+- BjornMeat
+- BreadDough
+- BugMeat
+- ChickenEgg
+- ChickenMeat
+- DeerMeat
+- FishAndBreadUncooked
+- FishAnglerRaw
+- FishRaw
+- HareMeat
+- HoneyGlazedChickenUncooked
+- KaleChipsUncooked
+- LoxMeat
+- LoxPieUncooked
+- MagicallyStuffedShroomUncooked
+- MeatPlatterUncooked
+- MisthareSupremeUncooked
+- MooseMeat
+- OvenPancakeUncooked
+- PiquantPieUncooked
+- RawMeat
+- RoastedCrustPieUncooked
+- SealBlubber
+- VikingCupcakeUncooked
+- VoltureEgg
+- VoltureMeat
+- WolfMeat

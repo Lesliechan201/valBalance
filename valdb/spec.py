@@ -6,13 +6,19 @@ come from db/items.yaml at the given quality; Epic Loot effects are taken from e
 """
 from .importer import ARMOR_SLOTS, BASE_HEALTH, BASE_STAMINA, stats_at
 
-# Server food tuning: health foods grant 90% of their listed health (50 -> 45). Base 25 unchanged.
-FOOD_HEALTH_SCALE = 0.9
+# Player.UpdateFood: a food gives its listed health x (time left / burn time) ^ 0.3.
+FOOD_DECAY_EXPONENT = 0.3
+# Food.CanEatAgain: a food can be eaten again once less than half its burn time is left.
+# full = just eaten; refresh = the earliest moment it can be eaten again (0.5 ^ 0.3 = 81.2%).
+FOOD_STATES = {'full': 1.0, 'refresh': 0.5 ** FOOD_DECAY_EXPONENT}
 
 
-def build(spec, items, biome=None, preset=None, effects_table=None):
+def build(spec, items, biome=None, preset=None, effects_table=None, food_state='full'):
     """biome: used when the spec's foods are 'best' (the best foods of that biome).
-    preset: overrides the spec's 'preset' (vanilla, weak...); needs effects_table."""
+    preset: overrides the spec's 'preset' (vanilla, weak...); needs effects_table.
+    food_state: a FOOD_STATES key; scales food health only (stamina and eitr are not used)."""
+    if food_state not in FOOD_STATES:
+        raise ValueError(f'Unknown food state {food_state!r}; known: {", ".join(FOOD_STATES)}')
     equipment, totals = {'extra': []}, {}
     if spec.get('foods') == 'best':
         from .templates import best_foods
@@ -47,9 +53,9 @@ def build(spec, items, biome=None, preset=None, effects_table=None):
         pieces = [i for s, i in equipment.items() if s != 'extra' and i] + equipment['extra']
         for name, value in preset_effects(preset, pieces, effects_table or {}, biome or spec.get('biome')).items():
             totals[name] = totals.get(name, 0) + value
-    food_health = sum(f['health'] or 0 for f in foods) * FOOD_HEALTH_SCALE
+    food_health = sum(f['health'] or 0 for f in foods) * FOOD_STATES[food_state]
     return {'schema_version': 1, 'name': spec['name'], 'preset': preset, 'tier': spec.get('tier'), 'biome': spec.get('biome'),
-            'skills': spec.get('skills') or {}, 'equipment': equipment, 'foods': foods,
+            'skills': spec.get('skills') or {}, 'equipment': equipment, 'foods': foods, 'food_state': food_state,
             'totals': {'armor_before_effects': sum((equipment.get(s) or {}).get('armor', 0) for s in ARMOR_SLOTS),
                        'food_health': food_health, 'health_before_effects': BASE_HEALTH + food_health,
                        'stamina_before_effects': BASE_STAMINA + sum(f['stamina'] or 0 for f in foods),

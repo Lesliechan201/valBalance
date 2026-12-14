@@ -16,6 +16,8 @@ Player defenses, in the order the game applies them:
      dmg - armor if armor < dmg/2, else dmg^2 / (4 * armor) (Character.ApplyArmor).
 Body armor = helmet, chest, legs, cape, each x (1 + that item's ModifyArmor %).
 Health = (25 + food health + IncreaseHealth) x (1 + PercentHealth %) (IncreasePlayerBaseStats.cs).
+Food health is at full value (--food full) or at the earliest re-eat point, half the burn time
+left, where Player.UpdateFood gives 0.5 ^ 0.3 = 81.2% (--food refresh).
 Fire, poison and spirit from creature attacks tick and stack per valdb.dots.
 Not modelled: AvoidDamageTaken, low-health armor and effects, BulkUp, block, parry, healing.
 """
@@ -204,11 +206,12 @@ def data(store, db=ROOT / 'db', sls_dir=sls.DEFAULT_DIR):
 
 
 def compute(store, profile_path, biome=None, creatures=(), plus_stars=0, star_overrides=(), health=None,
-            preset=None, db=ROOT / 'db', sls_dir=sls.DEFAULT_DIR, exact_stars=None, difficulty=DIFFICULTY):
+            preset=None, db=ROOT / 'db', sls_dir=sls.DEFAULT_DIR, exact_stars=None, difficulty=DIFFICULTY,
+            food_state='full'):
     items, effects, settings, everyone = data(store, db, sls_dir)
     profile = store.get(('profile', str(profile_path)), [profile_path], lambda: _yaml(profile_path))
     if 'totals' not in profile:  # hand-written spec / template
-        profile = spec.build(profile, items, biome, preset, effects)
+        profile = spec.build(profile, items, biome, preset, effects, food_state)
     health = health or (profile.get('overrides') or {}).get('health')
     defense = dict(player_defense(profile, items, resistance_caps(effects), health), difficulty=difficulty)
     chosen = dict(creature_db.in_biome(everyone, biome)) if biome else {}
@@ -258,6 +261,8 @@ def main(argv=None):
     parser.add_argument('--stars', action='append', default=[], help='NAME=+N (add) or NAME=N (exact)')
     parser.add_argument('--preset', help='Epic Loot preset for templates: ' + ', '.join(presets.PRESETS))
     parser.add_argument('--health', type=float, help='Override player max health')
+    parser.add_argument('--food', choices=spec.FOOD_STATES, default='full',
+                        help='Templates only: full = just eaten, refresh = earliest re-eat point (half burn time left)')
     parser.add_argument('--difficulty', type=float, default=DIFFICULTY, help='Damage players take x this')
     parser.add_argument('--sls-dir', type=Path, default=sls.DEFAULT_DIR)
     parser.add_argument('--db', type=Path, default=ROOT / 'db')
@@ -265,7 +270,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result, profile = compute(Store(), args.profile, args.biome, args.creature, args.plus_stars, args.stars,
-                                  args.health, args.preset, args.db, args.sls_dir, difficulty=args.difficulty)
+                                  args.health, args.preset, args.db, args.sls_dir, difficulty=args.difficulty,
+                                  food_state=args.food)
     except (OSError, ValueError, KeyError) as error:
         print(error, file=sys.stderr)
         return 1

@@ -1,0 +1,13 @@
+profile: vanilla-profile
+scraped_at: '2026-12-13T23:10:39'
+game_dir: C:\Program Files (x86)\Steam\steamapps\common\Valheim
+counts:
+  ObjectDBItems.yaml: 1519
+  ObjectDBRecipes.yaml: 483
+  ObjectDBStatusEffects.yaml: 97
+plugins:
+- Jotunn 2.30.3 (com.jotunn.jotunn)
+- Newtonsoft.Json Detector 1.0.0 (com.ValheimModding.NewtonsoftJsonDetector)
+- YamlDotNet Detector 1.0.0 (com.ValheimModding.YamlDotNetDetector)
+- RecipeManager 0.14.0 (MidnightsFX.RecipeManager)
+- valheimCLI 1.0.0 (valheimCLI.valheimCLI)

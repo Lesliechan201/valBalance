@@ -240,11 +240,36 @@ class StarsTest(unittest.TestCase):
         self.assertEqual(s.floor_stars('Asksvin', 'AshLands'), (4, 'biome'))   # default is 10%: 100,100,100,50
         self.assertEqual(s.floor_stars('Boar', 'Meadows'), (2, 'default'))     # default table {1: 20, 2: 10}
 
-    def test_food_health_is_scaled(self):
+    def test_dumpdiff_reports_added_removed_and_changed_fields(self):
+        from valdb import dumpdiff
+        before = {'A': {'armor': {'armor': 10}, 'resistances': [{'type': 'Frost', 'modifier': 'Resistant'}]},
+                  'Gone': {'name': 'x'}}
+        after = {'A': {'armor': {'armor': 12}, 'resistances': []}, 'SE_New_DO': {'name': 'y'}}
+        result = dumpdiff.diff(before, after)
+        self.assertEqual(result['added'], ['SE_New_DO'])
+        self.assertEqual(result['removed'], ['Gone'])
+        self.assertEqual(result['changed'], {'A': {'armor.armor': [10, 12],
+                                                   'resistances': [[{'type': 'Frost', 'modifier': 'Resistant'}], []]}})
+
+    def test_armorview_builds_from_the_committed_scrape(self):
+        from valdb import armorview
+        data = armorview.build('s9')
+        iron = data['sets']['swamp-iron']
+        self.assertEqual(iron['b'], 'Swamp')
+        self.assertEqual(data['pieces'][iron['p']['chest']]['slot'], 'chest')
+        self.assertEqual(data['foods']['SerpentStew']['b'], 'serpent')
+        self.assertTrue(data['effects']['Wet']['r'])
+        self.assertIn('Greydwarf', data['creatures'])
+
+    def test_food_health_by_state(self):
         from valdb import spec
         items = {'F': {'food': {'health': 50.0, 'stamina': 10.0}}}
-        profile = spec.build({'name': 'x', 'foods': [{'prefab': 'F'}]}, items)
-        self.assertAlmostEqual(profile['totals']['health_before_effects'], 25 + 45)
+        full = spec.build({'name': 'x', 'foods': [{'prefab': 'F'}]}, items)
+        self.assertAlmostEqual(full['totals']['health_before_effects'], 25 + 50)
+        refresh = spec.build({'name': 'x', 'foods': [{'prefab': 'F'}]}, items, food_state='refresh')
+        self.assertAlmostEqual(refresh['totals']['health_before_effects'], 25 + 50 * 0.5 ** 0.3)
+        with self.assertRaises(ValueError):
+            spec.build({'name': 'x', 'foods': []}, items, food_state='half')
 
     def test_scaling_matches_sls_formulas(self):
         s = self.settings()

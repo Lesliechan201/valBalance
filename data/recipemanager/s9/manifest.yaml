@@ -1,0 +1,42 @@
+profile: s9
+scraped_at: '2026-12-13T23:09:32'
+game_dir: C:\Program Files (x86)\Steam\steamapps\common\Valheim
+counts:
+  ObjectDBItems.yaml: 2464
+  ObjectDBRecipes.yaml: 979
+  ObjectDBStatusEffects.yaml: 255
+plugins:
+- Conditional Config Sync 1.0.11 (_shudnal.ConditionalConfigSync)
+- Armoire 1.2.3 (advize.Armoire)
+- PlantEverything 1.21.4 (advize.PlantEverything)
+- FastLink 1.5.3 (Azumatt.FastLink)
+- Jotunn 2.30.3 (com.jotunn.jotunn)
+- Newtonsoft.Json Detector 1.0.0 (com.ValheimModding.NewtonsoftJsonDetector)
+- YamlDotNet Detector 1.0.0 (com.ValheimModding.YamlDotNetDetector)
+- Artisan_Mastery 1.1.2 (Dreanegade.Artisan_Mastery)
+- Hunter_Legacy 1.1.16 (Dreanegade.Hunter_Legacy)
+- Magic_Supremacy 3.1.7 (Dreanegade.Magic_Supremacy)
+- Warrior_Glory 1.1.1 (Dreanegade.Warrior_Glory)
+- Expand World Data 1.86 (expand_world_data)
+- RuneMagic 1.5.1 (hyleanlegend.RuneMagic)
+- StarLevelSystem 1.37.1 (MidnightsFX.StarLevelSystem)
+- ValheimResetNow 0.3.0 (Leslie.ValheimResetNow)
+- Epic Loot 0.16.2 (randyknapp.mods.epicloot)
+- DvergerAutomation 0.12.4 (MidngightsFX.DvergerAutomation)
+- AchievementEnabler 0.5.2 (MidnightsFX.AchievementEnabler)
+- Deathlink 0.14.0 (MidnightsFX.Deathlink)
+- ImpactfulSkills 0.28.0 (MidnightsFX.ImpactfulSkills)
+- NetworkPerformanceSystem 1.19.0 (MidnightsFX.NetworkPerformanceSystem)
+- RecipeManager 0.14.0 (MidnightsFX.RecipeManager)
+- ValheimCommunityPatch 0.51.0 (MidnightsFX.ValheimCommunityPatch)
+- ValheimCommunityPatchExtras 0.7.0 (MidnightsFX.ValheimCommunityPatchExtras)
+- Extra Slots 1.2.25 (shudnal.ExtraSlots)
+- ValheimEnforcer 0.40.0 (MidnightsFX.ValheimEnforcer)
+- ValheimFortress 0.41.0 (MidnightsFX.ValheimFortress)
+- BuildableBossStones 1.1.3 (RustyMods.BuildableBossStones)
+- Protective Wards 2.1.0 (shudnal.ProtectiveWards)
+- SouthsilArmor 3.2.3 (southsil.SouthsilArmor)
+- valheimCLI 1.0.0 (valheimCLI.valheimCLI)
+- More_World_Locations_AIO 5.2.7 (warpalicious.More_World_Locations_AIO)
+- PraetorisClient 0.1.127 (warpalicious.PraetorisClient)
+- Valheim Endgame 1.7.1 (warpalicious.ValheimEndgame)

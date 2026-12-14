@@ -1,0 +1,1261 @@
+# Reference dump of the status effects in the object DB, as they currently are.
+# This file is NOT loaded by the mod, it is here so you can see what the effects are.
+#
+# To change one of these effects, copy its entry into your own StatusEffects.yaml and delete
+# every line you do not want to change - anything left out keeps its current value.
+# To make a new effect from one instead, set 'action: Add', point 'clonedFrom' at it and give
+# 'prefab' a new unique name. Stats the game leaves at their defaults are not written.
+
+statusEffects:
+  AdrenalineRush:
+    action: Modify
+    prefab: AdrenalineRush
+    name: $se_adrenalinerush 1
+    tooltip: >
+      $se_adrenalinerush_tooltip
+    duration: 0
+    stamina:
+      overTime: 0.2
+      overTimeDuration: 10
+      overTimeIsFraction: true
+      regenMultiplier: 1.2
+    damage:
+      skill: All
+      multiplier: 1.05
+  AdrenalineRush2:
+    action: Modify
+    prefab: AdrenalineRush2
+    name: $se_adrenalinerush 2
+    tooltip: >
+      $se_adrenalinerush_tooltip
+    duration: 0
+    stamina:
+      overTime: 0.25
+      overTimeDuration: 10
+      overTimeIsFraction: true
+      regenMultiplier: 1.3
+    damage:
+      skill: All
+      multiplier: 1.1
+  AdrenalineRush3:
+    action: Modify
+    prefab: AdrenalineRush3
+    name: $se_adrenalinerush 3
+    tooltip: >
+      $se_adrenalinerush_tooltip
+    duration: 0
+    stamina:
+      overTime: 0.3
+      overTimeDuration: 10
+      overTimeIsFraction: true
+      regenMultiplier: 1.4
+    damage:
+      skill: All
+      multiplier: 1.15
+  AdrenalineRush4:
+    action: Modify
+    prefab: AdrenalineRush4
+    name: $se_adrenalinerush 4
+    tooltip: >
+      $se_adrenalinerush_tooltip
+    duration: 0
+    stamina:
+      overTime: 0.4
+      overTimeDuration: 10
+      overTimeIsFraction: true
+      regenMultiplier: 1.6
+    damage:
+      skill: All
+      multiplier: 1.25
+  BeltStrength:
+    action: Modify
+    prefab: BeltStrength
+    name: $item_beltstrength
+    tooltip: $se_beltstrength_tooltip
+    duration: 0
+    messages:
+      start: $se_beltstrength_start
+      startType: Center
+      stopType: TopLeft
+    carryWeight: 150
+  Burning:
+    action: Modify
+    prefab: Burning
+    name: $se_burning_name
+    tooltip: $se_burning_tooltip
+    duration: 5
+    flashIcon: true
+  CampFire:
+    action: Modify
+    prefab: CampFire
+    name: $se_fire_name
+    tooltip: $se_fire_tooltip
+    duration: 0
+  Cold:
+    action: Modify
+    prefab: Cold
+    name: $se_cold_name
+    tooltip: $se_cold_tooltip
+    duration: 0
+    messages:
+      start: $se_cold_start
+      stop: $se_cold_stop
+      repeat: $se_cold_repeat
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+      repeatType: TopLeft
+    health:
+      regenMultiplier: 0.5
+    stamina:
+      regenMultiplier: 0.75
+    eitr:
+      regenMultiplier: 0.75
+  CorpseRun:
+    action: Modify
+    prefab: CorpseRun
+    name: $se_corpserun_name
+    tooltip: $se_corpserun_tooltip
+    duration: 50
+    health:
+      perTick: 5
+      tickInterval: 1
+    stamina:
+      runDrain: -0.75
+    staminaUse:
+      jump: -0.75
+    resistances:
+    - type: Blunt
+      modifier: Resistant
+    - type: Slash
+      modifier: Resistant
+    - type: Pierce
+      modifier: Resistant
+    carryWeight: 150
+  Crowned:
+    action: Modify
+    prefab: Crowned
+    name: $se_crowned_name
+    tooltip: $se_crowned_tooltip
+    duration: 0
+    messages:
+      start: $se_crowned_start
+      stop: $se_crowned_stop
+      startType: TopLeft
+      stopType: TopLeft
+  Demister:
+    action: Modify
+    prefab: Demister
+    name: $item_demister
+    tooltip: $item_demister_description
+    duration: 0
+    messages:
+      start: $se_demister_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+  Encumbered:
+    action: Modify
+    prefab: Encumbered
+    name: $se_encumbered_name
+    tooltip: $se_encumbered_tooltip
+    duration: 0
+    flashIcon: true
+    messages:
+      start: $se_encumbered_start
+      repeat: $se_encumbered_repeat
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+      repeatType: Center
+  Freezing:
+    action: Modify
+    prefab: Freezing
+    name: $se_freezing_name
+    tooltip: $se_freezing_tooltip
+    duration: 0
+    flashIcon: true
+    messages:
+      start: $se_freezing_start
+      stop: $se_freezing_stop
+      repeat: $se_freezing_repeat
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+      repeatType: TopLeft
+    health:
+      perTick: -1
+      tickInterval: 1
+      regenMultiplier: 0
+    stamina:
+      regenMultiplier: 0.4
+    eitr:
+      regenMultiplier: 0.4
+    resistances:
+    - type: Fire
+      modifier: Resistant
+  Frost:
+    action: Modify
+    prefab: Frost
+    name: $se_frost_name
+    tooltip: $se_frost_tooltip
+    duration: 0
+    flashIcon: true
+  GoblinShaman_shield:
+    action: Modify
+    prefab: GoblinShaman_shield
+    name: GD Heal
+    duration: 40
+  GP_Bonemass:
+    action: Modify
+    prefab: GP_Bonemass
+    name: $se_bonemass_name
+    tooltip: $se_bonemass_tooltip
+    duration: 300
+    cooldown: 1200
+    activationAnimation: gpower
+    messages:
+      start: $se_bonemass_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+    staminaUse:
+      block: -1
+      blockFlat: -5
+    resistances:
+    - type: Blunt
+      modifier: SlightlyResistant
+    - type: Slash
+      modifier: SlightlyResistant
+    - type: Pierce
+      modifier: SlightlyResistant
+  GP_Eikthyr:
+    action: Modify
+    prefab: GP_Eikthyr
+    name: $se_eikthyr_name
+    tooltip: $se_eikthyr_tooltip
+    duration: 300
+    cooldown: 1200
+    activationAnimation: gpower
+    messages:
+      start: $se_eikthyr_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+    stamina:
+      runDrain: -0.6
+    staminaUse:
+      jump: -0.6
+      swim: -0.6
+  GP_Fader:
+    action: Modify
+    prefab: GP_Fader
+    name: $se_fader_name
+    tooltip: $se_fader_tooltip
+    duration: 300
+    cooldown: 1200
+    activationAnimation: gpower
+    messages:
+      start: $se_fader_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+    adrenaline:
+      modifier: 1
+    stagger:
+      modifier: -0.5
+    damage:
+      skill: None
+      multiplier: 0
+    resistances:
+    - type: Fire
+      modifier: Resistant
+  GP_Moder:
+    action: Modify
+    prefab: GP_Moder
+    name: $se_moder_name
+    tooltip: >
+      $se_moder_tooltip
+    duration: 300
+    cooldown: 1200
+    attributes: SailingPower
+    activationAnimation: gpower
+    messages:
+      start: $se_moder_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+    resistances:
+    - type: Frost
+      modifier: Resistant
+    movement:
+      speed: 0.1
+    carryWeight: 300
+  GP_Queen:
+    action: Modify
+    prefab: GP_Queen
+    name: $se_queen_name
+    tooltip: $se_queen_tooltip
+    duration: 300
+    cooldown: 1200
+    activationAnimation: gpower
+    messages:
+      start: $se_queen_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+    staminaUse:
+      sneak: -1
+    eitr:
+      regenMultiplier: 2
+    resistances:
+    - type: Poison
+      modifier: Resistant
+  GP_TheElder:
+    action: Modify
+    prefab: GP_TheElder
+    name: $se_theelder_name
+    tooltip: $se_theelder_tooltip
+    duration: 300
+    cooldown: 1200
+    activationAnimation: gpower
+    messages:
+      start: $se_theelder_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+    health:
+      regenMultiplier: 1.3
+    damage:
+      percentByType:
+        chop: 0.6
+        pickaxe: 0.6
+  GP_Yagluth:
+    action: Modify
+    prefab: GP_Yagluth
+    name: $se_yagluth_name
+    tooltip: $se_yagluth_tooltip
+    duration: 300
+    cooldown: 1200
+    activationAnimation: gpower
+    messages:
+      start: $se_yagluth_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+    damage:
+      percentByType:
+        blunt: 0.1
+        slash: 0.1
+        pierce: 0.1
+        chop: 0.1
+        pickaxe: 0.1
+        fire: 0.1
+        frost: 0.1
+        lightning: 0.1
+        poison: 0.1
+        spirit: 0.1
+    resistances:
+    - type: Lightning
+      modifier: Resistant
+    skills:
+      level: Farming
+      levelModifier: 25
+  GrapplingHook:
+    action: Modify
+    prefab: GrapplingHook
+    name: GrapplingHook
+    duration: 0
+    hidden: true
+    movement:
+      maxFallSpeed: 6
+      fallDamage: -1
+  Harpooned:
+    action: Modify
+    prefab: Harpooned
+    name: $se_harpooned_name
+    tooltip: $se_harpooned_tooltip
+    duration: 0
+    flashIcon: true
+  Immobilized:
+    action: Modify
+    prefab: Immobilized
+    name: $se_immobilized
+    tooltip: $se_immobilized_tooltip
+    duration: 5
+    flashIcon: true
+    movement:
+      speed: -1000
+      jump:
+        x: -1
+        y: -1
+        z: -1
+  ImmobilizedAshlands:
+    action: Modify
+    prefab: ImmobilizedAshlands
+    name: $se_immobilized
+    tooltip: $se_immobilized_tooltip
+    duration: 10
+    flashIcon: true
+    movement:
+      speed: -1000
+      jump:
+        x: -1
+        y: -1
+        z: -1
+  ImmobilizedLong:
+    action: Modify
+    prefab: ImmobilizedLong
+    name: $se_immobilized
+    tooltip: $se_immobilized_tooltip
+    duration: 60
+    flashIcon: true
+    movement:
+      speed: -1000
+      jump:
+        x: -1
+        y: -1
+        z: -1
+  Lightning:
+    action: Modify
+    prefab: Lightning
+    name: $se_lightning_name
+    tooltip: $se_lightning_tooltip
+    duration: 3
+    flashIcon: true
+  Poison:
+    action: Modify
+    prefab: Poison
+    name: $se_poison_name
+    tooltip: $se_poison_tooltip
+    duration: 0
+    flashIcon: true
+    messages:
+      start: $se_poison_start
+      startType: TopLeft
+      stopType: TopLeft
+  Potion_barleywine:
+    action: Modify
+    prefab: Potion_barleywine
+    name: $item_barleywine
+    tooltip: $se_potion_barleywine_tooltip
+    duration: 600
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    resistances:
+    - type: Fire
+      modifier: Resistant
+  Potion_BugRepellent:
+    action: Modify
+    prefab: Potion_BugRepellent
+    name: $item_mead_bugrepellent
+    tooltip: $se_potion_bugrepellent_tooltip
+    duration: 600
+  Potion_bzerker:
+    action: Modify
+    prefab: Potion_bzerker
+    name: $item_mead_bzerker
+    tooltip: $se_potion_bzerker_tooltip
+    duration: 20
+    cooldown: 120
+    activationAnimation: gpower
+    staminaUse:
+      attack: -0.8
+      block: -0.8
+      dodge: -0.8
+    resistances:
+    - type: Slash
+      modifier: Weak
+    - type: Blunt
+      modifier: Weak
+    - type: Pierce
+      modifier: Weak
+  Potion_eitr_lingering:
+    action: Modify
+    prefab: Potion_eitr_lingering
+    name: $item_mead_eitr_lingering
+    tooltip: $se_potion_eitrlingering_tooltip
+    category: eitrpotion
+    duration: 300
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    eitr:
+      regenMultiplier: 1.25
+  Potion_eitr_minor:
+    action: Modify
+    prefab: Potion_eitr_minor
+    name: $item_mead_eitr_minor
+    tooltip: $se_potion_eitrminor_tooltip
+    category: eitrpotion
+    duration: 120
+    cooldownIcon: true
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    eitr:
+      overTime: 125
+      overTimeDuration: 10
+  Potion_frostresist:
+    action: Modify
+    prefab: Potion_frostresist
+    name: $item_mead_frostres
+    tooltip: $se_potion_frostresist_tooltip
+    duration: 600
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    resistances:
+    - type: Frost
+      modifier: Resistant
+  Potion_hasty:
+    action: Modify
+    prefab: Potion_hasty
+    name: $item_mead_hasty
+    tooltip: $se_potion_hasty_tooltip
+    duration: 600
+    skills:
+      level: Run
+      levelModifier: 10
+    movement:
+      speed: 0.15
+  Potion_health_lingering:
+    action: Modify
+    prefab: Potion_health_lingering
+    name: $item_mead_hp_lingering
+    tooltip: $se_potion_healthlingering_tooltip
+    category: healthpotion
+    duration: 300
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    health:
+      regenMultiplier: 1.25
+  Potion_health_major:
+    action: Modify
+    prefab: Potion_health_major
+    name: $item_mead_hp_major
+    tooltip: $se_potion_healthmajor_tooltip
+    category: healthpotion
+    duration: 120
+    cooldownIcon: true
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    health:
+      overTime: 125
+      overTimeDuration: 10
+      overTimeInterval: 1
+  Potion_health_medium:
+    action: Modify
+    prefab: Potion_health_medium
+    name: $item_mead_hp_medium
+    tooltip: $se_potion_healthmedium_tooltip
+    category: healthpotion
+    duration: 120
+    cooldownIcon: true
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    health:
+      overTime: 75
+      overTimeDuration: 10
+      overTimeInterval: 1
+  Potion_health_minor:
+    action: Modify
+    prefab: Potion_health_minor
+    name: $item_mead_hp_minor
+    tooltip: $se_potion_healthminor_tooltip
+    category: healthpotion
+    duration: 120
+    cooldownIcon: true
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    health:
+      overTime: 50
+      overTimeDuration: 10
+      overTimeInterval: 1
+  Potion_LightFoot:
+    action: Modify
+    prefab: Potion_LightFoot
+    name: $item_mead_lightfoot
+    tooltip: $se_potion_lightfoot_tooltip
+    duration: 600
+    staminaUse:
+      jump: -0.3
+    movement:
+      jump:
+        x: 0
+        y: 0.2
+        z: 0
+  Potion_poisonresist:
+    action: Modify
+    prefab: Potion_poisonresist
+    name: $item_mead_poisonres
+    tooltip: $se_potion_poisonresist_tooltip
+    duration: 600
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    resistances:
+    - type: Poison
+      modifier: VeryResistant
+  Potion_stamina_lingering:
+    action: Modify
+    prefab: Potion_stamina_lingering
+    name: $item_mead_stamina_lingering
+    tooltip: $se_potion_staminalingering_tooltip
+    category: staminapotion
+    duration: 300
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    stamina:
+      regenMultiplier: 1.25
+  Potion_stamina_medium:
+    action: Modify
+    prefab: Potion_stamina_medium
+    name: $item_mead_stamina_medium
+    tooltip: $se_potion_staminamedium_tooltip
+    category: staminapotion
+    duration: 120
+    cooldownIcon: true
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    stamina:
+      overTime: 160
+      overTimeDuration: 2
+  Potion_stamina_minor:
+    action: Modify
+    prefab: Potion_stamina_minor
+    name: $item_mead_stamina_minor
+    tooltip: $se_potion_staminaminor_tooltip
+    category: staminapotion
+    duration: 120
+    cooldownIcon: true
+    messages:
+      start: $se_potion_start
+      startType: TopLeft
+      stopType: TopLeft
+    stamina:
+      overTime: 80
+      overTimeDuration: 2
+  Potion_strength:
+    action: Modify
+    prefab: Potion_strength
+    name: $item_mead_strength
+    tooltip: $se_potion_strength_tooltip
+    duration: 300
+    cooldown: 120
+    activationAnimation: gpower
+    carryWeight: 250
+  Potion_swimmer:
+    action: Modify
+    prefab: Potion_swimmer
+    name: $item_mead_swimmer
+    tooltip: $se_potion_swimmer_tooltip
+    duration: 300
+    staminaUse:
+      swim: -0.5
+  Potion_tamer:
+    action: Modify
+    prefab: Potion_tamer
+    name: $item_mead_tamer
+    tooltip: $se_potion_tamer_tooltip
+    duration: 600
+    attributes: TamingBoost
+  Potion_tasty:
+    action: Modify
+    prefab: Potion_tasty
+    name: $item_mead_tasty
+    tooltip: $se_potion_tasty_tooltip
+    duration: 10
+    health:
+      regenMultiplier: 0.5
+    stamina:
+      regenMultiplier: 2
+  Potion_TrollPheromones:
+    action: Modify
+    prefab: Potion_TrollPheromones
+    name: $item_mead_trollpheromones
+    tooltip: $se_potion_trollpheromones_tooltip
+    duration: 300
+  Puke:
+    action: Modify
+    prefab: Puke
+    name: $se_puke_name
+    tooltip: $se_puke_tooltip
+    duration: 15
+    flashIcon: true
+    messages:
+      start: $se_puke_start
+      startType: Center
+      stopType: TopLeft
+    health:
+      perTick: -1
+      tickInterval: 2
+      regenMultiplier: 0
+    stamina:
+      regenMultiplier: 0
+    movement:
+      speed: -0.5
+  Rested:
+    action: Modify
+    prefab: Rested
+    name: $se_rested_name
+    tooltip: $se_rested_tooltip
+    duration: 1
+    messages:
+      stop: $se_rested_stop
+      repeatInterval: 60
+      startType: Center
+      stopType: Center
+    health:
+      regenMultiplier: 1.5
+    stamina:
+      regenMultiplier: 2
+    eitr:
+      regenMultiplier: 2
+    skills:
+      raise: All
+      raiseModifier: 0.5
+  Resting:
+    action: Modify
+    prefab: Resting
+    name: $se_resting_name
+    tooltip: $se_resting_tooltip
+    duration: 0
+    health:
+      regenMultiplier: 3
+    stamina:
+      regenMultiplier: 4
+    eitr:
+      regenMultiplier: 4
+  SE_Dvergr_buff:
+    action: Modify
+    prefab: SE_Dvergr_buff
+    name: $dvergr_buff
+    tooltip: $dvergr_buff_description
+    duration: 20
+    damage:
+      skill: All
+      multiplier: 1.2
+  SE_Dvergr_heal:
+    action: Modify
+    prefab: SE_Dvergr_heal
+    name: Dvergr Heal
+    duration: 4
+    health:
+      overTime: 400
+      overTimeInterval: 0.5
+  SE_Greydwarf_shaman_frozen_heal:
+    action: Modify
+    prefab: SE_Greydwarf_shaman_frozen_heal
+    name: GD Heal
+    duration: 4
+    health:
+      overTime: 40
+      overTimeInterval: 0.5
+  SE_Greydwarf_shaman_heal:
+    action: Modify
+    prefab: SE_Greydwarf_shaman_heal
+    name: GD Heal
+    duration: 4
+    health:
+      overTime: 20
+      overTimeInterval: 0.5
+  SetEffect_AshlandsMediumArmor:
+    action: Modify
+    prefab: SetEffect_AshlandsMediumArmor
+    name: $se_ashlandsmediumarmorseteffect_name
+    tooltip: $se_ashlandsmediumarmorseteffect_tooltip
+    duration: 0
+    stamina:
+      runDrain: -0.1
+    staminaUse:
+      jump: -0.1
+      attack: -0.2
+    damage:
+      percentByType:
+        pierce: 0.1
+  SetEffect_BerserkerArmor:
+    action: Modify
+    prefab: SetEffect_BerserkerArmor
+    name: $se_berserkereffect_name
+    tooltip: $se_berserkerteffect_tooltip
+    duration: 0
+    health:
+      regenMultiplier: 1.3
+    stamina:
+      regenMultiplier: 1.15
+    damage:
+      skill: None
+      multiplier: 0
+      percentByType:
+        slash: 0.1
+        chop: 0.1
+    resistances:
+    - type: Blunt
+      modifier: SlightlyWeak
+    - type: Slash
+      modifier: SlightlyWeak
+    - type: Pierce
+      modifier: SlightlyWeak
+  SetEffect_BerserkerUndeadArmor:
+    action: Modify
+    prefab: SetEffect_BerserkerUndeadArmor
+    name: $se_berserker_undead_effect_name
+    tooltip: $se_berserker_undead_effect_tooltip
+    duration: 0
+    health:
+      regenMultiplier: 1.2
+    stamina:
+      regenMultiplier: 1.4
+    damage:
+      skill: None
+      multiplier: 0
+      percentByType:
+        blunt: 0.2
+        pierce: 0.2
+    resistances:
+    - type: Blunt
+      modifier: SlightlyWeak
+    - type: Slash
+      modifier: SlightlyWeak
+    - type: Pierce
+      modifier: SlightlyWeak
+  SetEffect_DeepNorthMediumArmor:
+    action: Modify
+    prefab: SetEffect_DeepNorthMediumArmor
+    name: $se_deepnorthmediumarmorseteffect_name
+    tooltip: $se_deepnorthmediumarmorseteffect_tooltip
+    duration: 0
+    health:
+      regenMultiplier: 1.1
+    stamina:
+      regenMultiplier: 1.1
+      runDrain: -0.1
+    staminaUse:
+      dodge: -0.2
+    damage:
+      percentByType:
+        pierce: 0.1
+  SetEffect_FenringArmor:
+    action: Modify
+    prefab: SetEffect_FenringArmor
+    name: $se_fenringseteffect_name
+    tooltip: $se_fenringseteffect_tooltip
+    duration: 0
+    resistances:
+    - type: Fire
+      modifier: Resistant
+    skills:
+      level: Unarmed
+      levelModifier: 15
+  SetEffect_FishingHat:
+    action: Modify
+    prefab: SetEffect_FishingHat
+    name: $item_helmet_fishinghat
+    tooltip: $se_fishinghat_description
+    duration: 0
+    damage:
+      skill: None
+      multiplier: 0
+    skills:
+      level: Fishing
+      levelModifier: 20
+      level2: Swim
+      level2Modifier: 20
+  SetEffect_HarvesterArmor:
+    action: Modify
+    prefab: SetEffect_HarvesterArmor
+    name: $se_harvesterseteffect_name
+    tooltip: $se_harvesterseteffect_tooltip
+    duration: 0
+    skills:
+      level: Farming
+      levelModifier: 25
+  SetEffect_LoxArmor:
+    action: Modify
+    prefab: SetEffect_LoxArmor
+    name: $se_loxseteffect_name
+    tooltip: $se_loxseteffect_tooltip
+    duration: 0
+    skills:
+      level: Sneak
+      levelModifier: 30
+      level2: Bows
+      level2Modifier: 15
+  SetEffect_MageArmor:
+    action: Modify
+    prefab: SetEffect_MageArmor
+    name: $se_mageseteffect_name
+    tooltip: $se_mageseteffect_tooltip
+    duration: 0
+    eitr:
+      regenMultiplier: 1.5
+    skills:
+      level: ElementalMagic
+      levelModifier: 15
+  SetEffect_RootArmor:
+    action: Modify
+    prefab: SetEffect_RootArmor
+    name: $se_rootseteffect_name
+    tooltip: $se_rootseteffect_tooltip
+    duration: 0
+    skills:
+      level: Bows
+      levelModifier: 15
+  SetEffect_TrollArmor:
+    action: Modify
+    prefab: SetEffect_TrollArmor
+    name: $se_trollseteffect_name
+    tooltip: $se_trollseteffect_tooltip
+    duration: 0
+    skills:
+      level: Sneak
+      levelModifier: 15
+  SetEffect_WolfArmor:
+    action: Modify
+    prefab: SetEffect_WolfArmor
+    name: $se_frostres_name
+    tooltip: $se_frostres_tooltip
+    duration: 0
+    resistances:
+    - type: Frost
+      modifier: Resistant
+  Shelter:
+    action: Modify
+    prefab: Shelter
+    name: $se_shelter_name
+    tooltip: $se_shelter_tooltip
+    duration: 0
+    messages:
+      start: $se_shelter_start
+      stop: $se_shelter_stop
+      repeatInterval: 60
+      startType: TopLeft
+      stopType: TopLeft
+  Slimed:
+    action: Modify
+    prefab: Slimed
+    name: $se_slimed_name
+    duration: 1
+    flashIcon: true
+    resistances:
+    - type: Fire
+      modifier: VeryWeak
+    movement:
+      speed: -0.5
+  SlowFall:
+    action: Modify
+    prefab: SlowFall
+    name: $se_slowfall_name
+    tooltip: $se_slowfall_tooltip
+    duration: 0
+    staminaUse:
+      jump: -0.2
+    movement:
+      maxFallSpeed: 5
+      fallDamage: -1
+  Smoked:
+    action: Modify
+    prefab: Smoked
+    name: $se_smoked_name
+    tooltip: $se_smoked_tooltip
+    duration: 0
+    flashIcon: true
+    messages:
+      start: $se_smoked_start
+      startType: TopLeft
+      stopType: TopLeft
+  SoftDeath:
+    action: Modify
+    prefab: SoftDeath
+    name: $se_softdeath_name
+    tooltip: $se_softdeath_tooltip
+    duration: 600
+  Spirit:
+    action: Modify
+    prefab: Spirit
+    name: $se_spirit_name
+    tooltip: $se_spirit_tooltip
+    duration: 3
+    flashIcon: true
+  Staff_FrostOrbs:
+    action: Modify
+    prefab: Staff_FrostOrbs
+    name: $se_frostorbs
+    tooltip: $se_frostorbs_description
+    duration: 120
+  Staff_shield:
+    action: Modify
+    prefab: Staff_shield
+    name: $se_shield
+    tooltip: $se_shield_description
+    duration: 60
+  Tared:
+    action: Modify
+    prefab: Tared
+    name: $se_tared_name
+    tooltip: $se_tared_tooltip
+    duration: 10
+    flashIcon: true
+    messages:
+      start: $se_tared_start
+      startType: TopLeft
+      stopType: TopLeft
+    resistances:
+    - type: Fire
+      modifier: VeryWeak
+    movement:
+      speed: -0.5
+  TrinketBlackDamageHealth:
+    action: Modify
+    prefab: TrinketBlackDamageHealth
+    name: $se_trinketblackdamagedealth
+    tooltip: $se_trinketblackdamagedealth_description
+    duration: 60
+    health:
+      upFront: 100
+    damage:
+      percentByType:
+        blunt: 0.1
+    skills:
+      level: Clubs
+      levelModifier: 20
+  TrinketBlackStamina:
+    action: Modify
+    prefab: TrinketBlackStamina
+    name: $se_trinketblackdtamina
+    tooltip: $se_trinketblackdtamina_description
+    duration: 120
+    staminaUse:
+      block: -0.5
+    stagger:
+      timedBlockBonus: 0.5
+    skills:
+      level: Dodge
+      levelModifier: 20
+  TrinketBloodGoldHealth:
+    action: Modify
+    prefab: TrinketBloodGoldHealth
+    name: $se_trinketbloodgoldhealth
+    tooltip: $se_trinketbloodgoldhealth_description
+    duration: 30
+    health:
+      upFront: 100
+      regenMultiplier: 1.2
+    stamina:
+      runDrain: -0.1
+    staminaUse:
+      attack: -0.1
+    armor:
+      add: 20
+  TrinketBloodGoldStamina:
+    action: Modify
+    prefab: TrinketBloodGoldStamina
+    name: $se_trinketbloodgoldstamina
+    tooltip: $se_trinketbloodgoldstamina_description
+    duration: 30
+    health:
+      regenMultiplier: 1.1
+    stamina:
+      upFront: 50
+      regenMultiplier: 1.1
+    eitr:
+      upFront: 50
+      regenMultiplier: 1.1
+  TrinketBronzeHealth:
+    action: Modify
+    prefab: TrinketBronzeHealth
+    name: $se_trinketbronzehealth
+    tooltip: $se_trinketbronzehealth_description
+    duration: 60
+    health:
+      regenMultiplier: 1.25
+  TrinketBronzeStamina:
+    action: Modify
+    prefab: TrinketBronzeStamina
+    name: $se_trinketbronzestamina
+    tooltip: $se_trinketbronzestamina_description
+    duration: 60
+    stamina:
+      overTimeIsFraction: true
+      regenMultiplier: 1.25
+  TrinketCarapaceEitr:
+    action: Modify
+    prefab: TrinketCarapaceEitr
+    name: $se_trinketcarapaceeitr
+    tooltip: $se_trinketcarapaceeitr_description
+    duration: 60
+    eitr:
+      regenMultiplier: 1.25
+  TrinketChitinSwim:
+    action: Modify
+    prefab: TrinketChitinSwim
+    name: $se_trinketchitinswim
+    tooltip: $se_trinketchitinswim_description
+    duration: 120
+    staminaUse:
+      swim: -0.8
+    movement:
+      swimSpeed: 0.5
+  TrinketFlametalEitr:
+    action: Modify
+    prefab: TrinketFlametalEitr
+    name: $se_trinketflametaleitr
+    tooltip: $se_trinketflametaleitr_description
+    duration: 60
+    eitr:
+      upFront: 100
+    skills:
+      level: ElementalMagic
+      levelModifier: 20
+      level2: BloodMagic
+      level2Modifier: 20
+  TrinketFlametalStaminaHealth:
+    action: Modify
+    prefab: TrinketFlametalStaminaHealth
+    name: $se_trinketflametalstaminahealth
+    tooltip: $se_trinketflametalstaminahealth_description
+    duration: 1
+    health:
+      upFront: 100
+    stamina:
+      upFront: 100
+  TrinketIronHealth:
+    action: Modify
+    prefab: TrinketIronHealth
+    name: $se_trinketironhealth
+    tooltip: $se_trinketironhealth_description
+    duration: 30
+    health:
+      upFront: 50
+    armor:
+      add: 20
+  TrinketIronStamina:
+    action: Modify
+    prefab: TrinketIronStamina
+    name: $se_trinketironstamina
+    tooltip: $se_trinketironstamina_description
+    duration: 30
+    stamina:
+      upFront: 50
+    movement:
+      speed: 0.15
+  TrinketScaleStaminaDamage:
+    action: Modify
+    prefab: TrinketScaleStaminaDamage
+    name: $se_trinketscalestaminadamage
+    tooltip: $se_trinketscalestaminadamage_description
+    duration: 60
+    stamina:
+      upFront: 100
+    damage:
+      percentByType:
+        slash: 0.1
+  TrinketSilverDamage:
+    action: Modify
+    prefab: TrinketSilverDamage
+    name: $se_trinketsilverdamage
+    tooltip: $se_trinketsilverdamage_description
+    duration: 30
+    damage:
+      percentByType:
+        pierce: 0.1
+    skills:
+      level: Bows
+      levelModifier: 20
+      level2: Spears
+      level2Modifier: 20
+  TrinketSilverResist:
+    action: Modify
+    prefab: TrinketSilverResist
+    name: $se_trinketsilverresist
+    tooltip: $se_trinketsilverresist_description
+    duration: 50
+    resistances:
+    - type: Blunt
+      modifier: SlightlyResistant
+    - type: Slash
+      modifier: SlightlyResistant
+    - type: Pierce
+      modifier: SlightlyResistant
+  Warm:
+    action: Modify
+    prefab: Warm
+    name: $se_warm_name
+    tooltip: $se_warm_tooltip
+    duration: 0
+    messages:
+      start: $se_warm_start
+      repeatInterval: 60
+      startType: TopLeft
+      stopType: TopLeft
+    stamina:
+      regenMultiplier: 2
+    eitr:
+      regenMultiplier: 2
+  Wet:
+    action: Modify
+    prefab: Wet
+    name: $se_wet_name
+    tooltip: $se_wet_tooltip
+    duration: 120
+    messages:
+      start: $se_wet_start
+      stop: $se_wet_stop
+      repeat: $se_wet_repeat
+      repeatInterval: 60
+      startType: TopLeft
+      stopType: TopLeft
+      repeatType: TopLeft
+    health:
+      regenMultiplier: 0.75
+    stamina:
+      regenMultiplier: 0.85
+    eitr:
+      regenMultiplier: 0.85
+    resistances:
+    - type: Fire
+      modifier: Resistant
+    - type: Frost
+      modifier: Weak
+    - type: Lightning
+      modifier: Weak
+  WindRun:
+    action: Modify
+    prefab: WindRun
+    name: $se_windrun_name
+    tooltip: $se_windrun_tooltip
+    duration: 0
+    movement:
+      wind: 0.25
+      windRunStamina: -1
+  Wishbone:
+    action: Modify
+    prefab: Wishbone
+    name: $se_wishbone_name
+    tooltip: $se_wishbone_tooltip
+    duration: 0
+    messages:
+      start: $se_wishbone_start
+      repeatInterval: 60
+      startType: Center
+      stopType: TopLeft
+

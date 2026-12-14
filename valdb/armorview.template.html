@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armor HTD</title>
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dddad3; --accent: #2f5d8a;
+  --chip: #ecebe6; --chip-on: #2f5d8a; --chip-on-ink: #ffffff; --chip-near: #c9d8e8;
+  --band-red: #e8b4ad; --band-amber: #f0d9a8; --band-mid: #ecebe6; --band-green: #b9d9bd; --band-ink: #1d1d1b;
+  --pin: #eef3f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171716; --panel: #212120; --ink: #ecebe7; --muted: #9b9a95; --line: #363633; --accent: #8cb4dc;
+    --chip: #2c2c2a; --chip-on: #8cb4dc; --chip-on-ink: #10161c; --chip-near: #33475b;
+    --band-red: #6e3631; --band-amber: #6b5427; --band-mid: #2c2c2a; --band-green: #2f5535; --band-ink: #ecebe7;
+    --pin: #1d2833;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #171716; --panel: #212120; --ink: #ecebe7; --muted: #9b9a95; --line: #363633; --accent: #8cb4dc;
+  --chip: #2c2c2a; --chip-on: #8cb4dc; --chip-on-ink: #10161c; --chip-near: #33475b;
+  --band-red: #6e3631; --band-amber: #6b5427; --band-mid: #2c2c2a; --band-green: #2f5535; --band-ink: #ecebe7;
+  --pin: #1d2833;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 12px 16px 40px; }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 17px; margin: 0; }
+.sub { color: var(--muted); font-size: 12px; }
+.grow { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); color: var(--ink); padding: 4px 10px; cursor: pointer; font: inherit; }
+.seg button.on { background: var(--accent); color: var(--chip-on-ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 8px; align-items: center; }
+.chips .arrow { color: var(--muted); }
+.chip { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px; padding: 3px 11px; cursor: pointer; font: inherit; }
+.chip.near { background: var(--chip-near); }
+.chip.on { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.chip:disabled { cursor: default; opacity: .75; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.bar label { display: inline-flex; gap: 5px; align-items: center; }
+select, input[type=number], input[type=search] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; }
+input[type=number] { width: 4.5em; }
+.foods { color: var(--muted); margin: 6px 2px 0; }
+.foods b { color: var(--ink); font-weight: 600; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; }
+.panel h2 { font-size: 14px; margin: 0 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tabs { display: flex; gap: 2px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); padding: 6px 12px; cursor: pointer; font: inherit; border-radius: 6px 6px 0 0; }
+.tabs button.on { background: var(--panel); color: var(--ink); border-color: var(--line); margin-bottom: -1px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 3px 6px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.grid td.cell { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; cursor: pointer; color: var(--band-ink); min-width: 74px; }
+.grid td.cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.grid td.cell.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.grid tr.group td { background: var(--bg); font-weight: 600; color: var(--muted); font-size: 12px; }
+.grid tr.pinned td { background: var(--pin); }
+td.cellnum { font-weight: 600; color: var(--band-ink); }
+.b1 { background: var(--band-red); } .b2 { background: var(--band-amber); } .b3 { background: var(--band-mid); } .b4 { background: var(--band-green); }
+.legend { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+.legend span.sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+.q { display: inline-flex; align-items: center; gap: 2px; }
+.q button { width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 4px; cursor: pointer; font: inherit; line-height: 1; }
+.q b { min-width: 1.4em; text-align: center; }
+.res { display: inline-block; font-size: 11px; padding: 0 5px; border-radius: 3px; margin: 1px 2px 1px 0; background: var(--chip); white-space: nowrap; }
+.res.good { background: var(--band-green); } .res.bad { background: var(--band-red); }
+.cost { color: var(--muted); font-size: 12px; }
+.tag { font-size: 10px; padding: 0 4px; border-radius: 3px; background: var(--chip-near); margin-left: 4px; text-transform: uppercase; letter-spacing: .03em; }
+.tag.new { background: var(--accent); color: var(--chip-on-ink); }
+.muted { color: var(--muted); }
+.slotsel { max-width: 260px; }
+.other { color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; word-break: break-word; }
+.note { color: var(--muted); font-size: 12px; margin-top: 6px; }
+@media (max-width: 640px) { .grid td.cell { min-width: 54px; } .slotsel { max-width: 160px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Armor hits to die</h1>
+      <div class="sub" id="source"></div>
+    </div>
+    <div class="grow"></div>
+    <div class="seg" id="mode"><button data-v="limited">Limited</button><button data-v="free">Free</button></div>
+  </header>
+
+  <div class="chips" id="biomes"></div>
+
+  <div class="bar">
+    <label>Food <select id="foodBiome"></select></label>
+    <label><input type="checkbox" id="serpent"> Serpent <span class="muted" id="serpentDelta"></span></label>
+    <div class="seg" id="foodState"><button data-v="full">Full</button><button data-v="refresh">Refresh point</button></div>
+    <label>Hit <select id="agg"><option value="heaviest">Heaviest creature</option><option value="typical">Typical (median)</option></select></label>
+    <label><input type="checkbox" id="bosses"> Bosses</label>
+    <label>Stock sets <span class="q" id="stockQ"></span></label>
+    <label>Enemy damage × <input type="number" id="difficulty" step="0.25" min="0"></label>
+  </div>
+  <div class="foods" id="foodsUsed"></div>
+
+  <div class="panel" id="loadout"></div>
+
+  <div class="tabs" id="tabs"><button data-v="creatures">Hits to die</button><button data-v="htd">Armor sets</button><button data-v="effects">Status effects</button></div>
+  <div class="panel" id="tab-creatures" style="border-top-left-radius:0"></div>
+  <div class="panel" id="tab-htd" hidden style="border-top-left-radius:0">
+    <div class="legend">
+      <span><span class="sw b1"></span>1–2</span><span><span class="sw b2"></span>3–4</span>
+      <span><span class="sw b3"></span>5–7</span><span><span class="sw b4"></span>8+</span>
+      <span>Hits a player survives is HTD − 1. Click a cell for the creature breakdown.</span>
+    </div>
+    <div class="scroll"><table class="grid" id="grid"></table></div>
+    <div id="detail"></div>
+  </div>
+  <div class="panel" id="tab-effects" hidden style="border-top-left-radius:0"></div>
+  <div class="note" id="notes"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const BIOMES = DATA.biomes;
+const BODY = ['helmet', 'chest', 'legs', 'cape'];
+const EXTRA = ['utility1', 'utility2', 'trinket'];
+const SLOT_KIND = { helmet: 'helmet', chest: 'chest', legs: 'legs', cape: 'cape', utility1: 'utility', utility2: 'utility', trinket: 'trinket' };
+const SLOT_LABEL = { helmet: 'Helmet', chest: 'Chest', legs: 'Legs', cape: 'Cape', utility1: 'Utility 1', utility2: 'Utility 2', trinket: 'Trinket' };
+const BIOME_LABEL = { BlackForest: 'Black Forest', AshLands: 'Ashlands', DeepNorth: 'Deep North', serpent: 'Serpent' };
+const bl = b => BIOME_LABEL[b] || b;
+// HitData.ApplyModifier
+const MOD = { Normal: 1, Resistant: 0.5, VeryResistant: 0.25, SlightlyResistant: 0.75, Weak: 1.5, VeryWeak: 2, SlightlyWeak: 1.25, Immune: 0, Ignore: 0 };
+const RESIST = new Set(['Resistant', 'VeryResistant', 'SlightlyResistant', 'Immune']);
+const WEAK = new Set(['Weak', 'VeryWeak', 'SlightlyWeak']);
+const TYPES = ['blunt', 'slash', 'pierce', 'fire', 'frost', 'lightning', 'poison', 'spirit'];
+const STORE = 'armor-htd-v2';
+
+// HitData.DamageModifiers.ShouldOverride
+function shouldOverride(a, b) {
+  if (a === 'Ignore') return false;
+  if (b === 'Immune') return true;
+  if (a === 'VeryResistant' && b === 'Resistant') return false;
+  if (a === 'VeryWeak' && b === 'Weak') return false;
+  if ((a === 'VeryResistant' || a === 'Resistant') && b === 'SlightlyResistant') return false;
+  if ((a === 'VeryWeak' || a === 'Weak') && b === 'SlightlyWeak') return false;
+  if (RESIST.has(a) && WEAK.has(b)) return false;
+  return true;
+}
+function applyMods(mods, list) { for (const [t, m] of list || []) if (t in mods && shouldOverride(mods[t], m)) mods[t] = m; }
+// Character.ApplyArmor
+function applyArmor(d, a) { if (a <= 0) return d; return a < d / 2 ? d - a : Math.min(1, d / (4 * a)) * d; }
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+
+const state = {
+  mode: 'limited', selected: ['Swamp'], foodBiome: 'Swamp', serpent: false, foodState: 'full', agg: 'heaviest',
+  bosses: false, stockQ: 2, difficulty: 1.5, set: null, individual: false, slots: {}, forced: [], setBonuses: true,
+  tab: 'creatures', detail: null, effectFilter: '', effectsHtdOnly: false, focus: 'Swamp', autoPick: true,
+};
+try { Object.assign(state, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ ...state, detail: null })); } catch (e) {} }
+
+function viewBiomes() {
+  if (state.mode === 'free') return BIOMES.slice();
+  const on = new Set();
+  for (const b of state.selected) {
+    const i = BIOMES.indexOf(b);
+    for (const j of [i - 1, i, i + 1]) if (j >= 0 && j < BIOMES.length) on.add(BIOMES[j]);
+  }
+  return BIOMES.filter(b => on.has(b));
+}
+const inView = b => viewBiomes().includes(b);
+
+// ---------- food ----------
+function topFoods(biome, n) {
+  return Object.entries(DATA.foods).filter(([, f]) => f.b === biome).sort((a, b) => b[1].h - a[1].h).slice(0, n).map(([k]) => k);
+}
+function foodPick(serpent) {
+  if (!serpent) return topFoods(state.foodBiome, 3);
+  const serpentFoods = ['SerpentMeatCooked', 'SerpentStew'].filter(k => DATA.foods[k]);
+  return topFoods(state.foodBiome, 3 - serpentFoods.length).concat(serpentFoods);
+}
+function foodHealth(list) { return 25 + list.reduce((s, k) => s + DATA.foods[k].h, 0) * DATA.food_states[state.foodState]; }
+
+// ---------- defense ----------
+function pieceArmor(prefab, q) { const p = DATA.pieces[prefab]; return p ? p.a + p.pl * Math.max(0, q - 1) : 0; }
+function activeEffects(equipped) {
+  const out = new Map();
+  if (state.setBonuses) {
+    const counts = {};
+    for (const { prefab } of equipped) { const sb = DATA.pieces[prefab]?.sb; if (sb) counts[sb[0]] = (counts[sb[0]] || 0) + 1; }
+    for (const { prefab } of equipped) {
+      const sb = DATA.pieces[prefab]?.sb;
+      if (sb && sb[2] && counts[sb[0]] >= sb[1] && DATA.effects[sb[2]]) out.set(sb[2], 'set bonus');
+    }
+  }
+  for (const { prefab } of equipped) { const eq = DATA.pieces[prefab]?.eq; if (eq && DATA.effects[eq]) out.set(eq, 'equipped'); }
+  for (const k of state.forced) if (DATA.effects[k]) out.set(k, 'checked');
+  return out;
+}
+function defense(equipped) {
+  // equipped: [{slot, prefab, q}] ; Player.GetBodyArmor / ApplyArmorDamageMods use body slots only, chest, legs, helmet, cape.
+  const mods = Object.fromEntries(TYPES.map(t => [t, 'Normal']));
+  let armor = 0;
+  for (const slot of ['chest', 'legs', 'helmet', 'cape']) {
+    const e = equipped.find(x => x.slot === slot);
+    if (!e) continue;
+    armor += pieceArmor(e.prefab, e.q);
+    applyMods(mods, DATA.pieces[e.prefab]?.r);
+  }
+  const effects = activeEffects(equipped);
+  for (const k of effects.keys()) {
+    const se = DATA.effects[k];
+    armor += se.aa || 0;
+    if (se.am) armor *= 1 + se.am;
+    applyMods(mods, se.r);
+  }
+  return { armor, mods, effects };
+}
+function hitTaken(damage, def) {
+  const after = {};
+  let total = 0;
+  for (const [t, v] of Object.entries(damage)) { after[t] = v * state.difficulty * MOD[def.mods[t] || 'Normal']; total += after[t]; }
+  const ratio = total > 0 ? applyArmor(total, def.armor) / total : 1;
+  let hit = 0, poison = 0;
+  for (const [t, v] of Object.entries(after)) { if (t === 'poison') poison += v * ratio; else hit += v * ratio; }
+  return { hit, poison, raw: Object.values(damage).reduce((a, b) => a + b, 0) };
+}
+function creaturesIn(biome) {
+  return Object.entries(DATA.creatures).filter(([, c]) => c.b === biome && (state.bosses || !c.boss));
+}
+function evaluate(def, health, biome) {
+  const rows = [];
+  for (const [name, c] of creaturesIn(biome)) {
+    let best = null;
+    for (const [atk, dmg] of c.atk) {
+      const r = hitTaken(dmg, def);
+      if (!best || r.hit > best.hit) best = { ...r, atk };
+    }
+    if (!best || best.hit <= 0) continue;
+    rows.push({ name, ...best, htd: Math.ceil(health / best.hit) });
+  }
+  rows.sort((a, b) => a.htd - b.htd || b.hit - a.hit);
+  if (!rows.length) return { value: null, rows };
+  const value = state.agg === 'heaviest' ? rows[0].htd : rows[Math.floor((rows.length - 1) / 2)].htd;
+  return { value, rows };
+}
+const band = v => v == null ? '' : v <= 2 ? 'b1' : v <= 4 ? 'b2' : v <= 7 ? 'b3' : 'b4';
+
+// ---------- loadout ----------
+function setsInView() {
+  const view = viewBiomes();
+  return Object.entries(DATA.sets).filter(([, s]) => view.includes(s.b))
+    .sort((a, b) => BIOMES.indexOf(a[1].b) - BIOMES.indexOf(b[1].b) || a[0].localeCompare(b[0]));
+}
+// Sets in view ranked against the focus biome: HTD against its hardest-hitting creature, then HTD
+// against the average hit of all its creatures (health / mean hit), then armor. Stock quality and the
+// current food apply.
+function avgHtd(rows, health) {
+  const hit = rows.length ? rows.reduce((a, x) => a + x.hit, 0) / rows.length : 0;
+  return hit > 0 ? health / hit : 0;
+}
+function rankedSets() {
+  const health = foodHealth(foodPick(state.serpent));
+  return setsInView().map(([name, s]) => {
+    const def = defense(stockEquipped(s));
+    const r = evaluate(def, health, state.focus);
+    const mean = avgHtd(r.rows, health);
+    return { name, s, worst: r.rows.length ? r.rows[0].htd : 0, mean, armor: def.armor };
+  }).sort((a, b) => b.worst - a.worst || b.mean - a.mean || b.armor - a.armor || a.name.localeCompare(b.name));
+}
+// Ranked sets grouped by their own biome: the focus biome, the one before, the one after, then any other
+// biome in view in progression order. Each group keeps the ranking.
+function groupedSets() {
+  const ranked = rankedSets();
+  const i = BIOMES.indexOf(state.focus);
+  const role = { [BIOMES[i]]: 'current', [BIOMES[i - 1]]: 'prior', [BIOMES[i + 1]]: 'next' };
+  const order = [BIOMES[i], BIOMES[i - 1], BIOMES[i + 1]].filter(Boolean)
+    .concat(BIOMES.filter((b, j) => Math.abs(j - i) > 1));
+  return order.map(b => ({ biome: b, role: role[b] || '', items: ranked.filter(r => r.s.b === b) })).filter(g => g.items.length);
+}
+function applySet(name) {
+  state.set = name;
+  const s = DATA.sets[name];
+  for (const slot of BODY) {
+    const prefab = s?.p[slot] || null;
+    const old = state.slots[slot];
+    state.slots[slot] = prefab ? { prefab, q: Math.min(old?.q || state.stockQ, DATA.pieces[prefab].mq) } : null;
+  }
+}
+function loadoutEquipped() {
+  const slots = state.individual ? BODY.concat(EXTRA) : BODY;
+  return slots.filter(s => state.slots[s]?.prefab && DATA.pieces[state.slots[s].prefab])
+    .map(s => ({ slot: SLOT_KIND[s], key: s, prefab: state.slots[s].prefab, q: state.slots[s].q }));
+}
+function stockEquipped(set) {
+  return BODY.filter(s => set.p[s]).map(s => ({ slot: s, prefab: set.p[s], q: Math.min(state.stockQ, DATA.pieces[set.p[s]].mq) }));
+}
+function costOf(prefab, q) {
+  const rc = DATA.pieces[prefab]?.rc;
+  const out = {};
+  if (!rc) return null;
+  for (const [ing, craft, up] of rc.ing) { const n = craft + up * Math.max(0, q - 1); if (n) out[ing] = (out[ing] || 0) + n; }
+  return out;
+}
+const costText = c => c == null ? 'no recipe' : Object.entries(c).map(([k, v]) => `${esc(labelOf(k))} ${v}`).join(', ') || '—';
+function labelOf(prefab) { return DATA.pieces[prefab]?.n || prefab.replace(/_DO$/, '').replace(/([a-z])([A-Z])/g, '$1 $2'); }
+function resBadges(list) {
+  return (list || []).map(([t, m]) => `<span class="res ${RESIST.has(m) ? 'good' : WEAK.has(m) ? 'bad' : ''}">${esc(t)} ${esc(m)}</span>`).join('');
+}
+
+// ---------- render ----------
+function renderTop() {
+  $('source').textContent = `${DATA.profile} scrape, ${DATA.scraped_at} · ${Object.keys(DATA.sets).length} sets · 0-star base creature damage`;
+  for (const b of $('mode').children) b.classList.toggle('on', b.dataset.v === state.mode);
+  const view = viewBiomes();
+  $('biomes').innerHTML = BIOMES.map((b, i) => {
+    const on = state.mode === 'free' || state.selected.includes(b);
+    const near = !on && view.includes(b);
+    return (i ? '<span class="arrow">→</span>' : '') +
+      `<button class="chip ${on ? 'on' : near ? 'near' : ''}" data-b="${b}" ${state.mode === 'free' ? 'disabled' : ''}>${bl(b)}</button>`;
+  }).join('');
+  if (!view.includes(state.foodBiome)) state.foodBiome = view.includes(state.selected[0]) ? state.selected[0] : view[0];
+  $('foodBiome').innerHTML = view.map(b => `<option value="${b}" ${b === state.foodBiome ? 'selected' : ''}>${bl(b)}</option>`).join('');
+  $('serpent').checked = state.serpent;
+  for (const b of $('foodState').children) b.classList.toggle('on', b.dataset.v === state.foodState);
+  $('agg').value = state.agg;
+  $('bosses').checked = state.bosses;
+  $('difficulty').value = state.difficulty;
+  $('stockQ').innerHTML = `<button data-d="-1">−</button><b>${state.stockQ}</b><button data-d="1">+</button>`;
+  const plain = foodHealth(foodPick(false)), serp = foodHealth(foodPick(true));
+  const d = Math.round(serp - plain);
+  $('serpentDelta').textContent = `(${d >= 0 ? '+' : ''}${d} HP ${d > 0 ? 'better' : d < 0 ? 'worse' : 'same'})`;
+  const picked = foodPick(state.serpent);
+  const f = DATA.food_states[state.foodState];
+  $('foodsUsed').innerHTML = `Foods: ` + picked.map(k => `<b>${esc(DATA.foods[k].n)}</b> ${Math.round(DATA.foods[k].h * f)}`).join(' · ') +
+    ` · base 25 → <b>${Math.round(foodHealth(picked))} HP</b>` + (state.foodState === 'refresh' ? ' (81.2% of food health: earliest re-eat point)' : '');
+}
+
+function renderLoadout() {
+  if (!viewBiomes().includes(state.focus)) { state.focus = state.selected[0]; state.autoPick = true; }
+  const groups = groupedSets();
+  if (state.set && !DATA.sets[state.set]) state.set = null;
+  // Default to the best set of the focus biome (the first group when it has sets).
+  if (groups.length && (state.autoPick || !state.set)) applySet(groups[0].items[0].name);
+  state.autoPick = false;
+  let options = '';
+  for (const g of groups) {
+    options += `<optgroup label="${bl(g.biome)}${g.role ? ' · ' + g.role : ''} — HTD vs ${bl(state.focus)}">`;
+    for (const r of g.items) {
+      options += `<option value="${esc(r.name)}" ${r.name === state.set ? 'selected' : ''}>HTD ${r.worst} — ${esc(r.name)}${r.s.src && r.s.src !== 'vanilla' ? ' (' + esc(r.s.src) + ')' : ''}</option>`;
+    }
+    options += '</optgroup>';
+  }
+  const slots = state.individual ? BODY.concat(EXTRA) : BODY;
+  const equipped = loadoutEquipped();
+  const def = defense(equipped);
+  const totals = {};
+  let rows = '';
+  for (const slot of slots) {
+    const cur = state.slots[slot];
+    const p = cur && DATA.pieces[cur.prefab];
+    let pick;
+    if (state.individual) {
+      const kind = SLOT_KIND[slot];
+      const choices = Object.entries(DATA.pieces).filter(([k, x]) => x.slot === kind && (inView(x.b) || k === cur?.prefab))
+        .sort((a, b) => BIOMES.indexOf(a[1].b) - BIOMES.indexOf(b[1].b) || a[1].n.localeCompare(b[1].n));
+      pick = `<select class="slotsel" data-slot="${slot}"><option value="">— empty —</option>` +
+        choices.map(([k, x]) => `<option value="${esc(k)}" ${k === cur?.prefab ? 'selected' : ''}>${esc(x.n)} (${bl(x.b)})</option>`).join('') + '</select>';
+    } else pick = p ? esc(p.n) : '<span class="muted">—</span>';
+    let q = '', armor = '', res = '', cost = '';
+    if (p) {
+      q = `<span class="q"><button data-slot="${slot}" data-d="-1">−</button><b>${cur.q}</b><button data-slot="${slot}" data-d="1">+</button><span class="muted">/${p.mq}</span></span>`;
+      const isBody = BODY.includes(slot);
+      armor = isBody ? Math.round(pieceArmor(cur.prefab, cur.q) * 10) / 10 : '<span class="muted" title="Utility and trinket armor is not body armor">0</span>';
+      res = (isBody ? resBadges(p.r) : '') + (p.eq ? `<span class="res">${esc(DATA.effects[p.eq]?.n || p.eq)}</span>` : '') +
+        (p.adr ? `<span class="res" title="Full adrenaline">⚡ ${esc(DATA.effects[p.adr]?.n || p.adr)}</span>` : '');
+      const c = costOf(cur.prefab, cur.q);
+      if (c) for (const [k, v] of Object.entries(c)) totals[k] = (totals[k] || 0) + v;
+      cost = `<span class="cost">${p.rc ? esc(p.rc.station || '') + (p.rc.level ? ' ' + p.rc.level : '') + ': ' : ''}${costText(c)}</span>`;
+    }
+    rows += `<tr><th>${SLOT_LABEL[slot]}</th><td>${pick}</td><td>${q}</td><td class="num">${armor}</td><td>${res}</td><td>${cost}</td></tr>`;
+  }
+  const bonuses = [...def.effects].map(([k, why]) => `<span class="res">${esc(DATA.effects[k].n)} <span class="muted">${why}</span></span>`).join('') || '<span class="muted">none</span>';
+  const s = DATA.sets[state.set];
+  $('loadout').innerHTML = `
+    <h2>Your loadout
+      <select id="setPick">${options}</select>
+      <label class="muted" style="font-weight:400"><input type="checkbox" id="individual" ${state.individual ? 'checked' : ''}> Pick individual pieces</label>
+      ${s?.draft ? `<span class="muted" style="font-weight:400;font-size:12px">${bl(s.b)}: ${esc(s.draft)}${s.review ? ' · ' + esc(s.review) : ''}</span>` : ''}
+    </h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Slot</th><th>Item</th><th>Quality</th><th class="num">Armor</th><th>Resistances · effects</th><th>Recipe at this quality</th></tr></thead>
+      <tbody>${rows}
+        <tr><th>Total</th><td colspan="2">Active effects: ${bonuses}</td><td class="num"><b>${Math.round(def.armor * 10) / 10}</b></td>
+          <td>${Object.entries(def.mods).filter(([, m]) => m !== 'Normal').map(([t, m]) => `<span class="res ${RESIST.has(m) ? 'good' : 'bad'}">${t} ${m}</span>`).join('')}</td>
+          <td><span class="cost"><b>${costText(totals)}</b></span></td></tr>
+      </tbody></table></div>`;
+}
+
+function rowsForGrid() {
+  const rows = [];
+  for (const g of groupedSets()) {
+    for (const { name, s } of g.items) {
+      rows.push({ key: name, label: name, biome: s.b, role: g.role, src: s.src, draft: s.draft, review: s.review, equipped: stockEquipped(s) });
+    }
+  }
+  return rows;
+}
+function renderGrid() {
+  const cols = viewBiomes();
+  const health = foodHealth(foodPick(state.serpent));
+  let html = `<thead><tr><th>Armor set</th><th class="num">Armor</th>${cols.map(b => `<th class="num">${bl(b)}</th>`).join('')}</tr></thead><tbody>`;
+  let group = null;
+  for (const row of rowsForGrid()) {
+    if (!row.pinned && row.biome !== group) { group = row.biome; html += `<tr class="group"><td colspan="${cols.length + 2}">${bl(group)} sets${row.role ? ' · ' + row.role : ''}, best vs ${bl(state.focus)} first</td></tr>`; }
+    const def = defense(row.equipped);
+    html += `<tr class="${row.key === state.set ? 'pinned' : ''}"><td>${esc(row.label)}${row.src && row.src !== 'vanilla' ? `<span class="tag">${esc(row.src)}</span>` : ''}${row.review ? `<span class="tag" title="${esc(row.review)}">review</span>` : ''}</td><td class="num">${Math.round(def.armor)}</td>`;
+    for (const b of cols) {
+      const r = evaluate(def, health, b);
+      const sel = state.detail && state.detail.row === row.key && state.detail.biome === b;
+      html += `<td class="cell ${band(r.value)} ${sel ? 'sel' : ''}" data-row="${esc(row.key)}" data-b="${b}">${r.value ?? '—'}</td>`;
+    }
+    html += '</tr>';
+  }
+  $('grid').innerHTML = html + '</tbody>';
+  renderDetail(health);
+}
+// Default tab: the loadout chosen above against every creature of each biome in view, hardest hitters first.
+function renderCreatures() {
+  const def = defense(loadoutEquipped());
+  const health = foodHealth(foodPick(state.serpent));
+  let html = `<h2>Your loadout vs creatures <span class="muted" style="font-weight:400">${Math.round(health)} HP · ${Math.round(def.armor)} armor${state.set ? ' · ' + esc(state.set) : ''}</span></h2>
+    <div class="legend"><span><span class="sw b1"></span>1–2</span><span><span class="sw b2"></span>3–4</span>
+      <span><span class="sw b3"></span>5–7</span><span><span class="sw b4"></span>8+</span>
+      <span>Hits a player survives is HTD − 1. Each creature's hardest attack after resistances and armor.</span></div>
+    <div class="scroll"><table><thead><tr><th>Creature</th><th>Hardest attack</th><th class="num">Raw hit</th><th class="num">Taken</th><th class="num">HTD</th><th class="num">Poison</th></tr></thead><tbody>`;
+  for (const b of viewBiomes()) {
+    const r = evaluate(def, health, b);
+    const mean = r.rows.length ? avgHtd(r.rows, health).toFixed(1) : '—';
+    html += `<tr class="group"><td colspan="6">${bl(b)} <span style="font-weight:400">· ${r.rows.length} creatures · worst ${r.rows[0]?.htd ?? '—'} · vs average hit ${mean}</span></td></tr>`;
+    html += r.rows.map(x => `<tr><td>${esc(x.name)}${DATA.creatures[x.name].boss ? '<span class="tag">boss</span>' : ''}</td><td>${esc(x.atk)}</td>
+      <td class="num">${Math.round(x.raw)}</td><td class="num">${x.hit.toFixed(1)}</td><td class="num cellnum ${band(x.htd)}">${x.htd}</td>
+      <td class="num">${x.poison ? Math.round(x.poison) : ''}</td></tr>`).join('');
+  }
+  $('tab-creatures').innerHTML = html + '</tbody></table></div>';
+}
+function renderDetail(health) {
+  const d = state.detail;
+  if (!d) { $('detail').innerHTML = ''; return; }
+  const row = rowsForGrid().find(r => r.key === d.row);
+  if (!row) { $('detail').innerHTML = ''; return; }
+  const def = defense(row.equipped);
+  const r = evaluate(def, health, d.biome);
+  $('detail').innerHTML = `<h2 style="font-size:14px;margin:12px 0 4px">${esc(row.label)} vs ${bl(d.biome)} · ${Math.round(health)} HP · ${Math.round(def.armor)} armor</h2>
+    <div class="scroll"><table><thead><tr><th>Creature</th><th>Hardest attack</th><th class="num">Raw hit</th><th class="num">Taken</th><th class="num">HTD</th><th class="num">Poison</th></tr></thead><tbody>` +
+    r.rows.map(x => `<tr><td>${esc(x.name)}${DATA.creatures[x.name].boss ? '<span class="tag">boss</span>' : ''}</td><td>${esc(x.atk)}</td>
+      <td class="num">${Math.round(x.raw)}</td><td class="num">${x.hit.toFixed(1)}</td><td class="num ${band(x.htd)}">${x.htd}</td>
+      <td class="num">${x.poison ? Math.round(x.poison) : ''}</td></tr>`).join('') + '</tbody></table></div>';
+}
+
+function effectSummary(se) {
+  const parts = [];
+  if (se.r.length) parts.push(resBadges(se.r));
+  if (se.aa) parts.push(`<span class="res good">armor +${se.aa}</span>`);
+  if (se.am) parts.push(`<span class="res ${se.am > 0 ? 'good' : 'bad'}">armor ×${(1 + se.am).toFixed(2)}</span>`);
+  return parts.join('');
+}
+function renderEffects() {
+  const groups = [['set', 'Set bonuses'], ['equipped', 'Utility, trinket and gear effects (while equipped)'],
+    ['adrenaline', 'Trinket adrenaline procs'], ['debuff', 'Debuffs'], ['other', 'Other effects the mod set adds']];
+  const filter = state.effectFilter.toLowerCase();
+  const list = Object.entries(DATA.effects).filter(([k, se]) => (!filter || k.toLowerCase().includes(filter) || se.n.toLowerCase().includes(filter)) &&
+    (!state.effectsHtdOnly || se.r.length || se.aa || se.am));
+  const newCount = Object.values(DATA.effects).filter(se => se.new).length;
+  let html = `<h2>Status effects <span class="muted" style="font-weight:400">${newCount} added by the mod set (vs vanilla) · checked effects apply to every row</span></h2>
+    <div class="bar" style="margin-bottom:8px">
+      <label><input type="search" id="effectFilter" placeholder="Filter" value="${esc(state.effectFilter)}"></label>
+      <label><input type="checkbox" id="htdOnly" ${state.effectsHtdOnly ? 'checked' : ''}> Only effects that change HTD (resistances, armor)</label>
+      <label><input type="checkbox" id="setBonuses" ${state.setBonuses ? 'checked' : ''}> Apply set bonuses when a set is complete</label>
+      <button id="clearForced" class="chip">Uncheck all</button>
+    </div>`;
+  for (const [g, title] of groups) {
+    const items = list.filter(([, se]) => se.g === g).sort((a, b) => a[1].n.localeCompare(b[1].n));
+    if (!items.length) continue;
+    html += `<h2 style="margin-top:12px">${title} <span class="muted" style="font-weight:400">${items.length}</span></h2><div class="scroll"><table><tbody>` +
+      items.map(([k, se]) => `<tr><td style="width:24px"><input type="checkbox" data-se="${esc(k)}" ${state.forced.includes(k) ? 'checked' : ''}></td>
+        <td>${esc(se.n)}${se.new ? '<span class="tag new">new</span>' : '<span class="tag">vanilla</span>'}<div class="muted" style="font-size:11px">${esc(k)}</div></td>
+        <td>${effectSummary(se) || '<span class="muted">no HTD change</span>'}</td>
+        <td class="other">${esc(Object.keys(se.o).length ? JSON.stringify(se.o) : '')}</td></tr>`).join('') + '</tbody></table></div>';
+  }
+  $('tab-effects').innerHTML = html;
+}
+
+function renderTabs() {
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.v === state.tab);
+  $('tab-creatures').hidden = state.tab !== 'creatures';
+  $('tab-htd').hidden = state.tab !== 'htd';
+  $('tab-effects').hidden = state.tab !== 'effects';
+}
+function render() {
+  renderTop(); renderLoadout(); renderTabs();
+  if (state.tab === 'creatures') renderCreatures(); else if (state.tab === 'htd') renderGrid(); else renderEffects();
+  $('notes').innerHTML = (DATA.missing.length ? `Not in this scrape (skipped): ${esc(DATA.missing.join(', '))}. ` : '') +
+    'HTD = ceil(health ÷ hardest single hit after resistances and armor), 0-star base creature damage, poison listed apart. ' +
+    'Mod set biomes come from the highest-tier material in their recipes (valdb/biomes.yaml).';
+  save();
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, td.cell');
+  if (!t) return;
+  if (t.closest('#mode')) { state.mode = t.dataset.v; state.detail = null; }
+  else if (t.closest('#foodState')) state.foodState = t.dataset.v;
+  else if (t.closest('#tabs')) state.tab = t.dataset.v;
+  else if (t.classList.contains('chip') && t.dataset.b) {
+    const b = t.dataset.b, i = state.selected.indexOf(b);
+    if (i >= 0) { if (state.selected.length > 1) state.selected.splice(i, 1); }
+    else { state.selected.push(b); state.focus = b; state.foodBiome = b; state.autoPick = true; }
+    state.selected.sort((x, y) => BIOMES.indexOf(x) - BIOMES.indexOf(y));
+  }
+  else if (t.closest('#stockQ')) state.stockQ = Math.max(1, Math.min(5, state.stockQ + +t.dataset.d));
+  else if (t.dataset.slot && t.dataset.d) {
+    const cur = state.slots[t.dataset.slot];
+    if (cur) cur.q = Math.max(1, Math.min(DATA.pieces[cur.prefab].mq, cur.q + +t.dataset.d));
+  }
+  else if (t.id === 'clearForced') state.forced = [];
+  else if (t.matches('td.cell')) {
+    const d = { row: t.dataset.row, biome: t.dataset.b };
+    state.detail = state.detail && state.detail.row === d.row && state.detail.biome === d.biome ? null : d;
+  }
+  else return;
+  render();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'foodBiome') state.foodBiome = t.value;
+  else if (t.id === 'serpent') state.serpent = t.checked;
+  else if (t.id === 'agg') state.agg = t.value;
+  else if (t.id === 'bosses') state.bosses = t.checked;
+  else if (t.id === 'difficulty') state.difficulty = Math.max(0, +t.value || 0);
+  else if (t.id === 'setPick') applySet(t.value);
+  else if (t.id === 'individual') state.individual = t.checked;
+  else if (t.id === 'htdOnly') state.effectsHtdOnly = t.checked;
+  else if (t.id === 'setBonuses') state.setBonuses = t.checked;
+  else if (t.dataset.se) { const k = t.dataset.se; state.forced = t.checked ? state.forced.concat(k) : state.forced.filter(x => x !== k); }
+  else if (t.classList.contains('slotsel')) {
+    const slot = t.dataset.slot;
+    state.slots[slot] = t.value ? { prefab: t.value, q: Math.min(state.slots[slot]?.q || state.stockQ, DATA.pieces[t.value].mq) } : null;
+  }
+  else return;
+  render();
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'effectFilter') return;
+  state.effectFilter = e.target.value;
+  const pos = e.target.selectionStart;
+  renderEffects(); save();
+  const f = $('effectFilter'); f.focus(); f.setSelectionRange(pos, pos);
+});
+render();
+</script>
+</body>
+</html>
