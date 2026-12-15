@@ -9,21 +9,21 @@
   --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dddad3; --accent: #2f5d8a;
   --chip: #ecebe6; --chip-on: #2f5d8a; --chip-on-ink: #ffffff; --chip-near: #c9d8e8;
   --band-red: #e8b4ad; --band-amber: #f0d9a8; --band-mid: #ecebe6; --band-green: #b9d9bd; --band-ink: #1d1d1b;
-  --pin: #eef3f8;
+  --pin: #eef3f8; --band-one: #a3241b; --band-one-ink: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #171716; --panel: #212120; --ink: #ecebe7; --muted: #9b9a95; --line: #363633; --accent: #8cb4dc;
     --chip: #2c2c2a; --chip-on: #8cb4dc; --chip-on-ink: #10161c; --chip-near: #33475b;
     --band-red: #6e3631; --band-amber: #6b5427; --band-mid: #2c2c2a; --band-green: #2f5535; --band-ink: #ecebe7;
-    --pin: #1d2833;
+    --pin: #1d2833; --band-one: #d6493d; --band-one-ink: #ffffff;
   }
 }
 :root[data-theme="dark"] {
   --bg: #171716; --panel: #212120; --ink: #ecebe7; --muted: #9b9a95; --line: #363633; --accent: #8cb4dc;
   --chip: #2c2c2a; --chip-on: #8cb4dc; --chip-on-ink: #10161c; --chip-near: #33475b;
   --band-red: #6e3631; --band-amber: #6b5427; --band-mid: #2c2c2a; --band-green: #2f5535; --band-ink: #ecebe7;
-  --pin: #1d2833;
+  --pin: #1d2833; --band-one: #d6493d; --band-one-ink: #ffffff;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -65,6 +65,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .grid tr.pinned td { background: var(--pin); }
 td.cellnum { font-weight: 600; color: var(--band-ink); }
 .b1 { background: var(--band-red); } .b2 { background: var(--band-amber); } .b3 { background: var(--band-mid); } .b4 { background: var(--band-green); }
+.b0, td.cellnum.b0 { background: var(--band-one); color: var(--band-one-ink); }
+table.stars td.cellnum { text-align: center; min-width: 34px; }
+table.stars td.na { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); }
+table.stars td.flip { box-shadow: inset 3px 0 0 var(--ink); }
+table.stars tr.group td { background: var(--bg); font-weight: 600; color: var(--muted); font-size: 12px; }
 .legend { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
 .legend span.sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
 .q { display: inline-flex; align-items: center; gap: 2px; }
@@ -112,7 +117,7 @@ td.cellnum { font-weight: 600; color: var(--band-ink); }
 
   <div class="panel" id="loadout"></div>
 
-  <div class="tabs" id="tabs"><button data-v="creatures">Hits to die</button><button data-v="htd">Armor sets</button><button data-v="effects">Status effects</button></div>
+  <div class="tabs" id="tabs"><button data-v="creatures">Hits to die</button><button data-v="htd">Armor sets</button><button data-v="stars">By stars</button><button data-v="effects">Status effects</button></div>
   <div class="panel" id="tab-creatures" style="border-top-left-radius:0"></div>
   <div class="panel" id="tab-htd" hidden style="border-top-left-radius:0">
     <div class="legend">
@@ -123,6 +128,7 @@ td.cellnum { font-weight: 600; color: var(--band-ink); }
     <div class="scroll"><table class="grid" id="grid"></table></div>
     <div id="detail"></div>
   </div>
+  <div class="panel" id="tab-stars" hidden style="border-top-left-radius:0"></div>
   <div class="panel" id="tab-effects" hidden style="border-top-left-radius:0"></div>
   <div class="panel" id="character" hidden></div>
   <div class="note" id="notes"></div>
@@ -284,8 +290,11 @@ function combos(list, n) {
   return out;
 }
 function starVariants(c, dmg) {
-  if (state.stars !== 'max') return [{ dmg, label: '' }];
-  const m = c.max, base = {};
+  return state.stars === 'max' ? modVariants(c.max, dmg) : [{ dmg, label: '' }];
+}
+// Every elemental-major outcome for one star count m ({dm, req, opt, free}).
+function modVariants(m, dmg) {
+  const base = {};
   for (const [t, v] of Object.entries(dmg)) base[t] = v * m.dm;
   const total = Object.entries(base).reduce((s, [t, v]) => t === 'poison' || t === 'spirit' ? s : s + v, 0);
   const out = [];
@@ -322,6 +331,18 @@ function evaluate(def, health, biome) {
   return { value, rows };
 }
 const band = v => v == null ? '' : v <= 2 ? 'b1' : v <= 4 ? 'b2' : v <= 7 ? 'b3' : 'b4';
+// By stars tab: one-shots get their own color so the 2 -> 1 step stands out.
+const starBand = v => v === 1 ? 'b0' : band(v);
+// Hardest hit of a creature at s stars; mods 'none' drops the elemental majors (unmodified creature).
+function hitAtStar(c, def, s, mods) {
+  const m = mods === 'none' ? { ...c.by[s], req: [], free: 0 } : c.by[s];
+  let best = null;
+  for (const [atk, dmg] of c.atk) for (const v of modVariants(m, dmg)) {
+    const r = hitTaken(v.dmg, def);
+    if (!best || r.hit > best.hit) best = { ...r, atk, mods: v.label };
+  }
+  return best;
+}
 
 // ---------- loadout ----------
 function setsInView() {
@@ -345,15 +366,19 @@ function rankedSets() {
     return { name, s, worst: r.rows.length ? r.rows[0].htd : 0, mean, armor: def.armor };
   }).sort((a, b) => b.worst - a.worst || b.mean - a.mean || b.armor - a.armor || a.name.localeCompare(b.name));
 }
-// Ranked sets grouped by their own biome: the focus biome, the one before, the one after, then any other
-// biome in view in progression order. Each group keeps the ranking.
+// Biomes ordered from the focus: the focus biome, the one after, the one before, then the rest in
+// progression order.
+function focusOrder() {
+  const i = BIOMES.indexOf(state.focus);
+  return [BIOMES[i], BIOMES[i + 1], BIOMES[i - 1]].filter(Boolean)
+    .concat(BIOMES.filter((b, j) => Math.abs(j - i) > 1));
+}
+// Ranked sets grouped by their own biome in focusOrder. Each group keeps the ranking.
 function groupedSets() {
   const ranked = rankedSets();
   const i = BIOMES.indexOf(state.focus);
   const role = { [BIOMES[i]]: 'current', [BIOMES[i - 1]]: 'prior', [BIOMES[i + 1]]: 'next' };
-  const order = [BIOMES[i], BIOMES[i - 1], BIOMES[i + 1]].filter(Boolean)
-    .concat(BIOMES.filter((b, j) => Math.abs(j - i) > 1));
-  return order.map(b => ({ biome: b, role: role[b] || '', items: ranked.filter(r => r.s.b === b) })).filter(g => g.items.length);
+  return focusOrder().map(b => ({ biome: b, role: role[b] || '', items: ranked.filter(r => r.s.b === b) })).filter(g => g.items.length);
 }
 function applySet(name) {
   state.set = name;
@@ -465,8 +490,10 @@ function renderLoadout() {
       const kind = SLOT_KIND[slot];
       const choices = Object.entries(DATA.pieces).filter(([k, x]) => x.slot === kind && (inView(x.b) || k === cur?.prefab))
         .sort((a, b) => BIOMES.indexOf(a[1].b) - BIOMES.indexOf(b[1].b) || a[1].n.localeCompare(b[1].n));
+      // Armor at the quality the piece would be equipped at (the change handler's rule); body slots only.
+      const armorOf = (k, x) => BODY.includes(slot) ? `(${Math.round(pieceArmor(k, Math.min(cur?.q || state.stockQ, x.mq)))}) ` : '';
       pick = `<select class="slotsel" data-slot="${slot}"><option value="">— empty —</option>` +
-        choices.map(([k, x]) => `<option value="${esc(k)}" ${k === cur?.prefab ? 'selected' : ''}>${esc(x.n)} (${bl(x.b)})</option>`).join('') + '</select>';
+        choices.map(([k, x]) => `<option value="${esc(k)}" ${k === cur?.prefab ? 'selected' : ''}>${armorOf(k, x)}${esc(x.n)} (${bl(x.b)})</option>`).join('') + '</select>';
     } else pick = p ? esc(p.n) : '<span class="muted">—</span>';
     let q = '', armor = '', res = '', cost = '';
     if (p) {
@@ -537,7 +564,8 @@ function renderCreatures() {
       <span><span class="sw b3"></span>5–7</span><span><span class="sw b4"></span>8+</span>
       <span>Hits a player survives is HTD − 1. Each creature's hardest attack after resistances and armor.</span></div>
     <div class="scroll"><table><thead><tr><th>Creature</th><th>Hardest attack</th><th class="num">Raw hit</th><th class="num">Taken</th><th class="num">HTD</th><th class="num">Poison</th></tr></thead><tbody>`;
-  for (const b of viewBiomes()) {
+  const view = viewBiomes();
+  for (const b of focusOrder().filter(b => view.includes(b))) {
     const r = evaluate(def, health, b);
     const mean = r.rows.length ? avgHtd(r.rows, health).toFixed(1) : '—';
     html += `<tr class="group"><td colspan="6">${bl(b)} <span style="font-weight:400">· ${r.rows.length} creatures · worst ${r.rows[0]?.htd ?? '—'} · vs average hit ${mean}</span></td></tr>`;
@@ -675,11 +703,13 @@ function renderTabs() {
   $('tab-creatures').hidden = sheet || state.tab !== 'creatures';
   $('tab-htd').hidden = sheet || state.tab !== 'htd';
   $('tab-effects').hidden = sheet || state.tab !== 'effects';
+  $('tab-stars').hidden = sheet || state.tab !== 'stars';
 }
 function render() {
   renderTop(); renderLoadout(); renderTabs();
   if (state.page === 'character') renderCharacter();
-  else if (state.tab === 'creatures') renderCreatures(); else if (state.tab === 'htd') renderGrid(); else renderEffects();
+  else if (state.tab === 'creatures') renderCreatures(); else if (state.tab === 'htd') renderGrid();
+  else if (state.tab === 'stars') renderStars(); else renderEffects();
   $('notes').innerHTML = (DATA.missing.length ? `Not in this scrape (skipped): ${esc(DATA.missing.join(', '))}. ` : '') +
     'HTD = ceil(health ÷ hardest single hit after resistances and armor), poison listed apart. ' +
     (state.stars === 'max' ? 'Max ★: highest star count SLS can roll (chance tables + distance bands, capped), ' +
@@ -689,6 +719,48 @@ function render() {
   save();
 }
 
+// By stars tab: HTD of the loadout above against every creature in view at each star count it can reach,
+// so you can see at which star a creature turns a 2-shot into a one-shot.
+function renderStars() {
+  const view = viewBiomes();
+  if (!view.length) { $('tab-stars').innerHTML = '<p class="muted">No biome selected. Pick one or more biomes above, or switch to Free.</p>'; return; }
+  const def = defense(loadoutEquipped());
+  const health = foodHealth(foodPick(state.serpent));
+  const groups = focusOrder().filter(b => view.includes(b)).map(b => [b, creaturesIn(b)]);
+  const top = Math.max(0, ...groups.flatMap(([, list]) => list.map(([, c]) => c.by.length - 1)));
+  const cols = Array.from({ length: top + 1 }, (_, s) => s);
+  let html = `<h2>HTD by star level <span class="muted" style="font-weight:400">${Math.round(health)} HP · ${Math.round(def.armor)} armor${state.set ? ' · ' + esc(state.set) : ''}</span>
+      <span class="seg" id="starMods"><button data-v="worst" class="${state.starMods !== 'none' ? 'on' : ''}">Worst modifier roll</button><button data-v="none" class="${state.starMods === 'none' ? 'on' : ''}">No modifiers</button></span></h2>
+    <div class="legend"><span><span class="sw b0"></span>1 one-shot</span><span><span class="sw b1"></span>2</span><span><span class="sw b2"></span>3–4</span>
+      <span><span class="sw b3"></span>5–7</span><span><span class="sw b4"></span>8+</span>
+      <span>A thick left edge marks the star where a creature starts one-shotting. Blank past a creature's reachable max. Hover a cell for the hit.</span></div>
+    <div class="scroll"><table class="stars"><thead><tr><th>Creature</th>${cols.map(s => `<th class="num">${s}★</th>`).join('')}<th class="num">One-shot from</th></tr></thead><tbody>`;
+  for (const [b, list] of groups) {
+    const rows = list.map(([name, c]) => {
+      const cells = c.by.map((_, s) => { const r = hitAtStar(c, def, s, state.starMods); return r && r.hit > 0 ? { ...r, htd: Math.ceil(health / r.hit) } : null; });
+      return { name, c, cells, one: cells.findIndex(x => x && x.htd === 1) };
+    }).filter(r => r.cells.some(Boolean));
+    if (!rows.length) continue;
+    // Creatures that one-shot soonest first, then the hardest hitters at 0 stars.
+    rows.sort((x, y) => (x.one < 0 ? 99 : x.one) - (y.one < 0 ? 99 : y.one) || (x.cells[0]?.htd ?? 99) - (y.cells[0]?.htd ?? 99));
+    html += `<tr class="group"><td colspan="${cols.length + 2}">${bl(b)}</td></tr>`;
+    for (const r of rows) {
+      html += `<tr><td>${esc(r.name)}${r.c.boss ? '<span class="tag">boss</span>' : ''}</td>` + cols.map(s => {
+        const x = r.cells[s];
+        if (!x) return '<td class="na"></td>';
+        const flip = s === r.one && s > 0 ? ' flip' : '';
+        const pct = v => v >= 1 || v === 0 ? v.toFixed(1) + '%' : +v.toPrecision(2) + '%';
+        // One chance for this star: near the centre, else the first distance band that can roll it.
+        const p = r.c.by[s].p || [], [m, v] = p.find(([, v]) => v > 0) || [0, 0];
+        const spawn = p.length ? `Spawn chance: ${pct(v)}${m ? ` (≥ ${m} m)` : ''}` : '';
+        const tip = `${s}★ ${x.atk}: ${x.hit.toFixed(1)} taken of ${Math.round(health)} HP${x.mods ? ' · ' + x.mods : ''}${spawn ? '\n' + spawn : ''}`;
+        return `<td class="num cellnum ${starBand(x.htd)}${flip}" title="${esc(tip)}">${x.htd}</td>`;
+      }).join('') + `<td class="num">${r.one < 0 ? '<span class="muted">—</span>' : r.one + '★'}</td></tr>`;
+    }
+  }
+  $('tab-stars').innerHTML = html + '</tbody></table></div>';
+}
+
 // ---------- events ----------
 document.addEventListener('click', e => {
   const t = e.target.closest('button, td.cell');
@@ -696,6 +768,7 @@ document.addEventListener('click', e => {
   if (t.closest('#mode')) { state.mode = t.dataset.v; state.detail = null; }
   else if (t.closest('#foodState')) state.foodState = t.dataset.v;
   else if (t.closest('#stars')) state.stars = t.dataset.v;
+  else if (t.closest('#starMods')) state.starMods = t.dataset.v;
   else if (t.closest('#tabs')) state.tab = t.dataset.v;
   else if (t.classList.contains('chip') && t.dataset.b) {
     const b = t.dataset.b, i = state.selected.indexOf(b);

@@ -162,11 +162,21 @@ def build(profile='s9'):
                    for key, a in c['attacks'].items() if a['total'] > 0]
         if attacks:
             top, distance = sls.reachable_max_stars(name, c['biome'], c['boss'])
-            required, optional, free = sls.major_infusions(name, c['biome'], top, c['boss'])
+            chances = sls.star_chances(name, c['biome'], c['boss'])
+            def at(s):
+                required, optional, free = sls.major_infusions(name, c['biome'], s, c['boss'])
+                # 'p': [[metres, % of spawns at this star]], kept only where a band changes it.
+                p = []
+                for metres, table in chances:
+                    pct = round(table.get(s, 0.0), 4)
+                    if not p or p[-1][1] != pct:
+                        p.append([metres, pct])
+                return {'dm': sls.scaling(name, c['biome'], s, c['boss'])['damage_multiplier'],
+                        'req': required, 'opt': optional, 'free': free, 'p': p}
+            # 'by': the same scaling at every star count up to the reachable max, for the By stars tab.
+            by = [at(s) for s in range(top + 1)]
             creatures[name] = {'b': c['biome'], 'boss': c['boss'], 'hp': c['health'], 'atk': attacks,
-                               'max': {'stars': top, 'dist': distance,
-                                       'dm': sls.scaling(name, c['biome'], top, c['boss'])['damage_multiplier'],
-                                       'req': required, 'opt': optional, 'free': free}}
+                               'max': {'stars': top, 'dist': distance, **by[top]}, 'by': by}
 
     return {'profile': profile, 'scraped_at': manifest.get('scraped_at'), 'biomes': biomes['biomes'],
             'sets': sets, 'pieces': pieces, 'foods': foods, 'effects': chosen, 'creatures': creatures,

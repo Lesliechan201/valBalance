@@ -207,18 +207,9 @@ class StarSettings:
         zone bonuses only scale chances, so they never reach a higher key. Conditional tiers are off
         on the server and not modelled.
         """
-        table = {int(k): float(v) for k, v in self.chance_table(prefab, biome)[1].items()}
         max_level = self.max_stars(prefab, biome, boss) + 1
-        influence = self.distance_influence(prefab, biome)
         best = (0, 0)
-        for distance, bonus in [(0, {})] + list(self.distance_bands().items()):
-            merged = dict(table)
-            lowest = min(merged) if merged else None
-            for key, value in bonus.items():
-                if key in merged:
-                    merged[key] += value * influence
-                elif lowest is None or key > lowest:
-                    merged[key] = value * influence
+        for distance, merged in self._banded_tables(prefab, biome):
             level = 0
             for key in sorted(merged):
                 level = min(key, max_level)
@@ -227,6 +218,47 @@ class StarSettings:
             if level - 1 > best[0]:
                 best = (level - 1, distance)
         return best
+
+    def _banded_tables(self, prefab, biome):
+        """[(metres, merged chance table)] for no band and each distance band (see reachable_max_stars)."""
+        table = {int(k): float(v) for k, v in self.chance_table(prefab, biome)[1].items()}
+        influence = self.distance_influence(prefab, biome)
+        out = []
+        for distance, bonus in [(0, {})] + list(self.distance_bands().items()):
+            merged = dict(table)
+            lowest = min(merged) if merged else None
+            for key, value in bonus.items():
+                if key in merged:
+                    merged[key] += value * influence
+                elif lowest is None or key > lowest:
+                    merged[key] = value * influence
+            out.append((distance, merged))
+        return out
+
+    def star_chances(self, prefab, biome, boss):
+        """[(metres, {stars: % of spawns})] for no band and each distance band.
+
+        Same walk as reachable_max_stars: a roll in [0, 100) stops at the first key whose chance it
+        meets, so key k takes (what is left) - chance[k]; the last key or the cap takes the rest.
+        Night, world rate and zone bonuses are not modelled.
+        """
+        max_level = self.max_stars(prefab, biome, boss) + 1
+        out = []
+        for distance, merged in self._banded_tables(prefab, biome):
+            chances, left, keys = {}, 100.0, sorted(merged)
+            for i, key in enumerate(keys):
+                stars = min(key, max_level) - 1
+                if key >= max_level or i == len(keys) - 1:
+                    chances[stars] = chances.get(stars, 0.0) + left
+                    break
+                cut = max(merged[key], 0.0)
+                if cut < left:
+                    chances[stars] = chances.get(stars, 0.0) + left - cut
+                    left = cut
+                if left <= 0:
+                    break
+            out.append((distance, chances or {0: 100.0}))
+        return out
 
     def floor_stars(self, prefab, biome, threshold=None):
         """The biome's floor (else the default's); a creature's own table can only raise it.
