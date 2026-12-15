@@ -231,7 +231,22 @@ class StarsTest(unittest.TestCase):
         self.assertEqual(s.floor_stars('Charred_Melee', 'AshLands', 100), (3, 'biome'))  # {1: 100} cannot lower it
         self.assertEqual(s.floor_stars('Charred_Melee', 'Meadows', 100), (1, 'creature'))  # but can raise it
         self.assertEqual(s.floor_stars('Boar', 'Meadows', 100), (0, 'default'))
-        self.assertEqual(s.max_stars('Asksvin', 'AshLands', False), 9)
+        self.assertEqual(s.max_stars('Asksvin', 'AshLands', False), 10)  # caps are stars: max level = cap + 1
+
+    def test_reachable_max_stars_walks_table_plus_distance_band(self):
+        s = stars.StarSettings({'BiomeConfiguration': {'All': {'DistanceScaleModifier': 1.5},
+                                                       'Swamp': {'CustomCreatureLevelUpChance': {1: 40, 2: 10, 3: 3},
+                                                                 'BiomeMaxLevelOverride': 8}},
+                                'CreatureConfiguration': {'Boss': {'DistanceScaleModifier': 0, 'CreatureMaxLevelOverride': 5,
+                                                                   'CustomCreatureLevelUpChance': {1: 100, 2: 5}}},
+                                'EnableDistanceLevelBonus': True,
+                                'DistanceLevelBonus': {750: {1: 0, 2: 0, 3: 1}, 9100: {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1}}},
+                               {'EnemyHealthMultiplier': 1, 'EnemyDamageLevelMultiplier': 0.25, 'BossEnemyHealthMultiplier': 0.3,
+                                'BossEnemyDamageMultiplier': 0.25, 'MaxLevel': 20, 'MaxBossLevel': 10,
+                                'EnableDistanceLevelScalingBonus': True})
+        self.assertEqual(s.reachable_max_stars('Draugr', 'Swamp', False), (5, 9100))  # keys up to level 6
+        # Modifier 0 still adds the band's keys, at chance 0: level 3 is the walk's last stop.
+        self.assertEqual(s.reachable_max_stars('Boss', 'Swamp', True), (2, 750))
 
     def test_middle_of_the_road_baseline_counts_chances_of_10_or_more(self):
         self.assertEqual(stars.floor_from_table({1: 40, 2: 10, 3: 3}, 10), 2)

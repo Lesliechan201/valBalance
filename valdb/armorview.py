@@ -13,6 +13,13 @@ Game rules the page uses (assembly_valheim, checked against the local install):
   damage modifiers through the same ApplyIfBetter rule as gear (HitData.DamageModifiers).
 - Food health decays as (time left / burn time) ^ 0.3; refresh is the earliest re-eat point.
 Utility and trinket items count only through their status effects.
+
+Max stars (valdb.stars.reachable_max_stars): the highest star count SLS can roll for each creature
+with the server's chance tables, distance bands and caps, its damage multiplier there, and the
+elemental majors it has or can roll. The page picks the worst roll against the current defense.
+
+Epic Loot defenses are entered by hand on the Character sheet; their resistance caps come
+from the server's magiceffects.json and patches (valdb.ttd.resistance_caps).
 """
 import argparse
 import json
@@ -22,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-from . import creatures as creature_db, spec
+from . import creatures as creature_db, presets, spec, stars, ttd
 
 ROOT = Path(__file__).resolve().parent.parent
 DUMPS = ROOT / 'data' / 'recipemanager'
@@ -33,6 +40,15 @@ TYPES = creature_db.TYPES
 # Vanilla debuffs that change damage taken; vanilla temporary buffs (meads etc.) are left out.
 DEBUFFS = ('Wet', 'Cold', 'Freezing')
 Loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+EPICLOOT = stars.DEFAULT_DIR / 'EpicLoot'
+
+
+def _el_caps():
+    """{effect: cap fraction} from the server's Epic Loot config; {} when it is not checked out."""
+    base = EPICLOOT / 'baseconfig' / 'magiceffects.json'
+    if not base.is_file():
+        return {}
+    return ttd.resistance_caps(presets.effective_effects(base, EPICLOOT / 'patches')[0])
 
 
 def _dump(folder, name):
@@ -121,7 +137,8 @@ def build(profile='s9'):
             if not food:
                 missing.append(prefab)
                 continue
-            foods[prefab] = {'n': _label(prefab), 'b': biome, 'h': food.get('health', 0), 'd': food.get('duration', 0)}
+            foods[prefab] = {'n': _label(prefab), 'b': biome, 'h': food.get('health', 0), 's': food.get('stamina', 0),
+                             'e': food.get('eitr', 0), 'd': food.get('duration', 0)}
 
     used = {}
     for piece in pieces.values():
@@ -137,17 +154,23 @@ def build(profile='s9'):
             chosen[prefab] = _effect(prefab, entry, group, new)
 
     creatures = {}
+    sls = stars.StarSettings.load()
     for name, c in creature_db.load().items():
         if not c['biome'] or c['excluded']:
             continue
         attacks = [[key.split(':')[0], {t: v for t, v in a['damage'].items() if v}]
                    for key, a in c['attacks'].items() if a['total'] > 0]
         if attacks:
-            creatures[name] = {'b': c['biome'], 'boss': c['boss'], 'hp': c['health'], 'atk': attacks}
+            top, distance = sls.reachable_max_stars(name, c['biome'], c['boss'])
+            required, optional, free = sls.major_infusions(name, c['biome'], top, c['boss'])
+            creatures[name] = {'b': c['biome'], 'boss': c['boss'], 'hp': c['health'], 'atk': attacks,
+                               'max': {'stars': top, 'dist': distance,
+                                       'dm': sls.scaling(name, c['biome'], top, c['boss'])['damage_multiplier'],
+                                       'req': required, 'opt': optional, 'free': free}}
 
     return {'profile': profile, 'scraped_at': manifest.get('scraped_at'), 'biomes': biomes['biomes'],
             'sets': sets, 'pieces': pieces, 'foods': foods, 'effects': chosen, 'creatures': creatures,
-            'food_states': spec.FOOD_STATES, 'missing': sorted(set(missing))}
+            'food_states': spec.FOOD_STATES, 'el_caps': _el_caps(), 'missing': sorted(set(missing))}
 
 
 def main(argv=None):

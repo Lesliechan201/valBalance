@@ -26,6 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIR = ROOT.parent / 'valheim_server' / 'config' / 'server'
 CFG_KEYS = ('EnemyHealthMultiplier', 'EnemyDamageLevelMultiplier', 'BossEnemyHealthMultiplier',
             'BossEnemyDamageMultiplier', 'MaxLevel', 'MaxBossLevel')
+OPTIONAL_CFG = {'EnableDistanceLevelScalingBonus': False, 'MaxMajorModifiersPerCreature': 1.0,
+                'MaxMajorModifiersPerBoss': 0.0, 'LimitCreatureModifiersToCreatureStarLevel': True}
 DAMAGE_TYPES = {'blunt': 'Blunt', 'slash': 'Slash', 'pierce': 'Pierce', 'fire': 'Fire', 'frost': 'Frost',
                 'lightning': 'Lightning', 'poison': 'Poison', 'spirit': 'Spirit'}
 
@@ -47,9 +49,13 @@ def parse_cfg(path):
     values = {}
     for line in Path(path).read_text(encoding='utf-8-sig').splitlines():
         name, _, value = line.partition('=')
-        name = name.strip()
+        name, value = name.strip(), value.strip()
         if name in CFG_KEYS:
-            values[name] = float(value.strip())
+            values[name] = float(value)
+        elif name in OPTIONAL_CFG:
+            values[name] = value.lower() == 'true' if isinstance(OPTIONAL_CFG[name], bool) else float(value)
+    for name, default in OPTIONAL_CFG.items():
+        values.setdefault(name, default)
     missing = [k for k in CFG_KEYS if k not in values]
     if missing:
         raise ValueError(f'{path} is missing {", ".join(missing)}')
@@ -72,10 +78,9 @@ def floor_from_table(table, threshold=100.0):
 #   bonus = basePower + perlevelPower * level   (level = stars + 1)
 # added as bonus x the hit's total damage (DamageModifications.AddDamagesToHit), after star scaling.
 # ElementalChaos adds the same amount to ONE random element per hit, capped at 5x; modelled as
-# its average, an equal share to each. Server rule: fire, frost or lightning only. (The local
-# SLS source's ElementalChaos.cs list also has spirit and poison.)
+# its average, an equal share to each (ElementalChaos.cs rolls fire, frost, lightning, spirit, poison).
 INFUSIONS = {'Fire': 'fire', 'Frost': 'frost', 'Poison': 'poison', 'Lightning': 'lightning'}
-CHAOS = ('fire', 'frost', 'lightning')
+CHAOS = ('fire', 'frost', 'lightning', 'spirit', 'poison')
 
 
 class StarSettings:
@@ -118,6 +123,34 @@ class StarSettings:
                 notes.append(f'{name} {tier} +{value:.0%} {INFUSIONS[name]}')
         return added, notes
 
+    def major_infusions(self, prefab, biome, stars, boss=False):
+        """Elemental majors a creature at this star count has or can roll (CreatureModifiers.SelectModifiers).
+
+        Returns (required, optional, free): [[element or 'chaos', power]] for the guaranteed majors and
+        for the rollable ones, and how many more majors it can roll. Required majors use up the
+        MaxMajorModifiers slots first, and with LimitCreatureModifiersToCreatureStarLevel a creature
+        has at most one modifier per star. Power = basePower + perlevelPower x level, chaos capped at 5.
+        """
+        section = ci(self.modifiers, 'majorModifiers') or {}
+
+        def power(name):
+            config = ci(ci(section, name, {}), 'config') or {}
+            value = float(ci(config, 'basePower', 0) or 0) + float(ci(config, 'perlevelPower', 0) or 0) * (stars + 1)
+            return min(value, 5.0) if name == 'ElementalChaos' else value
+
+        kind = lambda name: 'chaos' if name == 'ElementalChaos' else INFUSIONS[name]
+        required_majors = [n for n, tier in self.required_modifiers(prefab, biome).items() if str(tier).lower() == 'major']
+        required = [[kind(n), power(n)] for n in required_majors if n in INFUSIONS or n == 'ElementalChaos']
+        cfg = {**OPTIONAL_CFG, **self.cfg}
+        slots = int(cfg['MaxMajorModifiersPerBoss' if boss else 'MaxMajorModifiersPerCreature'])
+        if cfg['LimitCreatureModifiersToCreatureStarLevel']:
+            slots = min(slots, stars)
+        free = max(0, slots - len(required_majors))
+        optional = [[kind(n), power(n)] for n in list(INFUSIONS) + ['ElementalChaos']
+                    if n in section and n not in required_majors
+                    and prefab not in (ci(ci(section, n, {}), 'unallowedCreatures') or [])]
+        return required, optional, free
+
     def biome(self, name):
         return ci(ci(self.levels, 'biomeConfiguration', {}), name, {}) if name else {}
 
@@ -135,11 +168,65 @@ class StarSettings:
         return 'default', ci(self.levels, 'defaultCreatureLevelUpChance', {}) or {}
 
     def max_stars(self, prefab, biome, boss):
+        """Star cap (LevelSelection.GetMaxCreatureLevel): every cap is in stars; max level = cap + 1.
+
+        CreatureMaxLevelOverride beats everything; bosses ignore the biome cap.
+        """
         cap = self.cfg['MaxBossLevel' if boss else 'MaxLevel']
         biome_cap = ci(self.biome(biome), 'biomeMaxLevelOverride')
         creature_cap = ci(self.creature(prefab), 'creatureMaxLevelOverride')
-        cap = creature_cap if creature_cap is not None else biome_cap if biome_cap is not None else cap
-        return int(cap) - 1
+        if biome_cap and not boss:
+            cap = biome_cap
+        if creature_cap is not None and int(creature_cap) > -1:
+            cap = creature_cap
+        return int(cap)
+
+    def distance_bands(self):
+        """{metres: bonus table}, or {} when either distance switch is off."""
+        if not ci(self.levels, 'enableDistanceLevelBonus') or not self.cfg.get('EnableDistanceLevelScalingBonus', True):
+            return {}
+        bands = ci(self.levels, 'distanceLevelBonus') or {}
+        return {int(d): {int(k): float(v) for k, v in t.items()} for d, t in sorted(bands.items(), key=lambda x: int(x[0]))}
+
+    def distance_influence(self, prefab, biome):
+        value = 1.0
+        for layer in (self.biome('All'), self.biome(biome)):
+            v = ci(layer or {}, 'distanceScaleModifier')
+            if v is not None:
+                value = float(v)
+        v = ci(self.creature(prefab), 'distanceScaleModifier')
+        return float(v) if v is not None and float(v) != 1 else value
+
+    def reachable_max_stars(self, prefab, biome, boss):
+        """Highest star count any spawn can roll, and the distance band (metres, 0 = none) it needs.
+
+        LevelSelection.DetermineLevelRollResult: one roll in [0, 100) walks the table's keys (levels)
+        and stops at the first whose chance the roll meets, so a key with chance 0 ends the walk and
+        the last key takes what is left. A distance band adds its chances x DistanceScaleModifier and
+        adds keys above the table's lowest one (at 0 when the modifier is 0). Night, world rate and
+        zone bonuses only scale chances, so they never reach a higher key. Conditional tiers are off
+        on the server and not modelled.
+        """
+        table = {int(k): float(v) for k, v in self.chance_table(prefab, biome)[1].items()}
+        max_level = self.max_stars(prefab, biome, boss) + 1
+        influence = self.distance_influence(prefab, biome)
+        best = (0, 0)
+        for distance, bonus in [(0, {})] + list(self.distance_bands().items()):
+            merged = dict(table)
+            lowest = min(merged) if merged else None
+            for key, value in bonus.items():
+                if key in merged:
+                    merged[key] += value * influence
+                elif lowest is None or key > lowest:
+                    merged[key] = value * influence
+            level = 0
+            for key in sorted(merged):
+                level = min(key, max_level)
+                if merged[key] <= 0 or key >= max_level:
+                    break
+            if level - 1 > best[0]:
+                best = (level - 1, distance)
+        return best
 
     def floor_stars(self, prefab, biome, threshold=None):
         """The biome's floor (else the default's); a creature's own table can only raise it.
