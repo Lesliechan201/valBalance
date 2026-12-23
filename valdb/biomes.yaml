@@ -480,12 +480,32 @@ sets:
     draft: 'highest material: SurtlingCore'
     pieces:
       helmet: chiefhelmboar
+      chest: chiefchest
+      legs: chieflegs
   chieftain-deer:
     biome: BlackForest
     source: Southsil
     draft: 'highest material: SurtlingCore'
     pieces:
       helmet: chiefhelmdeer
+      chest: chiefchest
+      legs: chieflegs
+  heavy-bronze:
+    biome: BlackForest
+    source: Southsil
+    draft: 'highest material: Bronze, TrophyFrostTroll, TrophyGreydwarfBrute'
+    pieces:
+      helmet: heavybronzehelm
+      chest: heavybronzechest
+      legs: heavybronzelegs
+  ancient:
+    biome: BlackForest
+    source: Southsil
+    draft: 'highest material: AncientSeed, Bronze, Tin, TrophyGreydwarfShaman'
+    pieces:
+      helmet: ancienthelm
+      chest: ancientchest
+      legs: ancientlegs
   trollfighter:
     biome: BlackForest
     source: Southsil
@@ -562,6 +582,14 @@ sets:
       helmet: bonetitanhelm
       chest: bonetitanchest
       legs: bonetitanlegs
+  black-plate:
+    biome: Plains
+    source: Southsil
+    draft: 'highest material: BlackMetal, JuteRed, TrophyGoblinBrute'
+    pieces:
+      helmet: bphelm
+      chest: bpchest
+      legs: bplegs
   bjorn-s-might:
     biome: Plains
     source: Southsil

@@ -18,6 +18,10 @@ Max stars (valdb.stars.reachable_max_stars): the highest star count SLS can roll
 with the server's chance tables, distance bands and caps, its damage multiplier there, and the
 elemental majors it has or can roll. The page picks the worst roll against the current defense.
 
+Most common star: each creature's star odds averaged over the biome's distance bands by ring area
+(valdb.stars.World), or in one band. Death novas: valdb.stars.nova_base / novas; the page adds the
+difficulty, resistances and armor.
+
 Epic Loot defenses are entered by hand on the Character sheet; their resistance caps come
 from the server's magiceffects.json and patches (valdb.ttd.resistance_caps).
 """
@@ -29,7 +33,7 @@ from pathlib import Path
 
 import yaml
 
-from . import creatures as creature_db, presets, spec, stars, ttd
+from . import creatures as creature_db, presets, spec, stars, ttd, tune
 
 ROOT = Path(__file__).resolve().parent.parent
 DUMPS = ROOT / 'data' / 'recipemanager'
@@ -84,8 +88,13 @@ def _piece(prefab, item, slot, biome, recipe):
     bonus = item.get('setBonus') or {}
     return {'n': _label(prefab), 'slot': slot, 'b': biome, 'a': armor.get('armor', 0), 'pl': armor.get('armorPerLevel', 0),
             'mq': (item.get('quality') or {}).get('maxLevel', 1), 'r': _resistances(item),
-            'sb': [bonus['name'], bonus.get('size', 0), bonus.get('statusEffect')] if bonus.get('name') else None,
-            'eq': effects.get('equipped'), 'adr': effects.get('fullAdrenaline'), 'rc': recipe}
+            'sb': [bonus['name'], bonus.get('size', 0), _slot(bonus.get('statusEffect'))] if bonus.get('name') else None,
+            'eq': _slot(effects.get('equipped')), 'adr': _slot(effects.get('fullAdrenaline')), 'rc': recipe}
+
+
+def _slot(name):
+    """RecipeManager writes None to empty a status effect slot."""
+    return None if not name or name == 'None' else name
 
 
 def _effect(prefab, entry, group, new):
@@ -101,6 +110,24 @@ def build(profile='s9'):
     items = _dump(DUMPS / profile, 'ObjectDBItems.yaml')
     recipes = _recipes(_dump(DUMPS / profile, 'ObjectDBRecipes.yaml'))
     effects = _dump(DUMPS / profile, 'ObjectDBStatusEffects.yaml')
+    # The server's RecipeManager overrides (written by valdb.tune) on top of the scrape.
+    overrides = tune.load_overrides()
+    # Before / after tab: the overridden entries as scraped, and with everything but the effects' armor.
+    raw = [{k: table[k] for k in overrides[section] if k in table}
+           for table, section in ((items, 'items'), (effects, 'statusEffects'))]
+    no_armor = [{k: tune.deep_merge(v, overrides['items'][k]) for k, v in raw[0].items()},
+                {k: tune.deep_merge(v, {f: x for f, x in overrides['statusEffects'][k].items() if f != 'armor'})
+                 for k, v in raw[1].items()}]
+    for table, section in ((items, 'items'), (effects, 'statusEffects')):
+        for prefab, entry in overrides[section].items():
+            if prefab in table:
+                table[prefab] = tune.deep_merge(table[prefab], entry)
+    # Effects the overrides create: never in the original stage, without their armor in noArmor.
+    for prefab, entry in overrides['addedEffects'].items():
+        entry = tune.deep_merge(entry, {k: v for k, v in overrides['statusEffects'].get(prefab, {}).items() if k != 'action'})
+        effects[prefab] = tune.deep_merge(effects.get(prefab, {}), entry)
+        raw[1].pop(prefab, None)
+        no_armor[1][prefab] = {k: v for k, v in effects[prefab].items() if k != 'armor'}
     vanilla_effects = _dump(DUMPS / 'vanilla', 'ObjectDBStatusEffects.yaml')
     biomes = yaml.safe_load(BIOMES_FILE.read_text(encoding='utf-8'))
     manifest = yaml.safe_load((DUMPS / profile / 'manifest.yaml').read_text(encoding='utf-8'))
@@ -153,14 +180,33 @@ def build(profile='s9'):
         if group:
             chosen[prefab] = _effect(prefab, entry, group, new)
 
+    def stage(stage_items, stage_effects):
+        out = {'pieces': {k: _piece(k, v, pieces[k]['slot'], pieces[k]['b'], pieces[k]['rc'])
+                          for k, v in stage_items.items() if k in pieces},
+               'effects': {k: _effect(k, v, chosen[k]['g'], chosen[k]['new'])
+                           for k, v in stage_effects.items() if k in chosen}}
+        # Effects only this stage's pieces still refer to (an override can empty or swap the slot).
+        for piece in out['pieces'].values():
+            for key, group in ((piece['sb'][2] if piece['sb'] else None, 'set'), (piece['eq'], 'equipped')):
+                if key in effects and key not in chosen:
+                    out['effects'][key] = _effect(key, stage_effects.get(key, effects[key]), group, key not in vanilla_effects)
+        return out
+
     creatures = {}
-    sls = stars.StarSettings.load()
+    sls, world = stars.StarSettings.load(), stars.World.load()
+    bands = [0, *sls.distance_bands()]
+    weights, skipped = {b: world.band_weights(b, bands) for b in biomes['biomes']}, []
+    # The raw attack rows: nova damage needs each attack's item slot and its damage before the attack multiplier.
+    raw_attacks = {k: c.get('attacks') or {} for k, c in
+                   yaml.load((creature_db.BALANCE / 'creatures.yaml').read_text(encoding='utf-8'), Loader=Loader)['creatures'].items()}
     for name, c in creature_db.load().items():
         if not c['biome'] or c['excluded']:
             continue
-        attacks = [[key.split(':')[0], {t: v for t, v in a['damage'].items() if v}]
+        attacks = [[key.split(':')[0], {t: v for t, v in a['damage'].items() if v}, a['interval']]
                    for key, a in c['attacks'].items() if a['total'] > 0]
-        if attacks:
+        if not attacks:
+            skipped.append(name)
+        else:
             top, distance = sls.reachable_max_stars(name, c['biome'], c['boss'])
             chances = sls.star_chances(name, c['biome'], c['boss'])
             def at(s):
@@ -175,12 +221,18 @@ def build(profile='s9'):
                         'req': required, 'opt': optional, 'free': free, 'p': p}
             # 'by': the same scaling at every star count up to the reachable max, for the By stars tab.
             by = [at(s) for s in range(top + 1)]
+            typical = stars.typical_chances(chances, weights.get(c['biome']) or world.band_weights(c['biome'], bands))
             creatures[name] = {'b': c['biome'], 'boss': c['boss'], 'hp': c['health'], 'atk': attacks,
-                               'max': {'stars': top, 'dist': distance, **by[top]}, 'by': by}
+                               'max': {'stars': top, 'dist': distance, **by[top]}, 'by': by,
+                               'typ': [round(typical.get(s, 0.0), 4) for s in range(top + 1)],
+                               'nova': [*stars.nova_base(raw_attacks[name]), sls.novas(name, c['biome'], top, c['boss'])]}
 
     return {'profile': profile, 'scraped_at': manifest.get('scraped_at'), 'biomes': biomes['biomes'],
             'sets': sets, 'pieces': pieces, 'foods': foods, 'effects': chosen, 'creatures': creatures,
-            'food_states': spec.FOOD_STATES, 'el_caps': _el_caps(), 'missing': sorted(set(missing))}
+            'stages': {'original': stage(*raw), 'noArmor': stage(*no_armor)},
+            'bands': bands, 'band_weights': weights, 'world_radius': world.radius,
+            'nova': {n: [*stars.NOVAS[n], *power] for n, power in sls.nova_power().items()}, 'no_attack': skipped,
+            'food_states': spec.FOOD_STATES, 'el_caps': _el_caps(), 'star_dmg': [sls.cfg['EnemyDamageLevelMultiplier'], sls.cfg['BossEnemyDamageMultiplier']], 'missing': sorted(set(missing))}
 
 
 def main(argv=None):

@@ -2,7 +2,9 @@
 
     python -m unittest valdb.test_valdb
 """
+import contextlib
 import copy
+import io
 import json
 import tempfile
 import unittest
@@ -275,6 +277,105 @@ class StarsTest(unittest.TestCase):
         self.assertEqual(data['foods']['SerpentStew']['b'], 'serpent')
         self.assertTrue(data['effects']['Wet']['r'])
         self.assertIn('Greydwarf', data['creatures'])
+
+    def test_world_rings_weight_the_distance_bands(self):
+        world = stars.World(20000, [
+            {'biome': 'ashlands', 'minDistance': 1.2, 'maxDistance': 1.6, 'centerY': 0.4},
+            {'biome': 'plains', 'minDistance': 0.3, 'maxDistance': 0.8, 'amount': 0.6},
+            {'biome': 'blackforest', 'minDistance': 0.06, 'maxDistance': 0.6, 'amount': 0.6},
+            {'biome': 'blackforest', 'minDistance': 0.5}, {'biome': 'meadows'}])
+        bands = [0, 5000, 9100]
+        self.assertEqual(world.ranges('Meadows'), [(0, 10000)])            # the open blackforest entry ends it
+        self.assertAlmostEqual(world.band_weights('Meadows', bands)[0], 0.25)       # 5000^2 / 10000^2
+        self.assertAlmostEqual(world.band_weights('Meadows', bands)[2], 1 - 0.8281)
+        self.assertAlmostEqual(world.band_weights('AshLands', bands)[2], 1)         # off centre, past the last band
+        self.assertAlmostEqual(world.band_weights('Mountain', bands)[0], 1 / 16)    # not configured: whole world
+        for biome in ('Meadows', 'BlackForest', 'Plains', 'AshLands', 'Mountain'):
+            self.assertAlmostEqual(sum(world.band_weights(biome, bands)), 1)
+        self.assertEqual(stars.World.load(Path('nowhere')).ranges('Meadows'), [(0, 10000)])   # vanilla radius
+
+    def test_typical_star_chances(self):
+        chances = [(0, {0: 80.0, 1: 20.0}), (5000, {1: 70.0, 2: 30.0})]
+        typical = stars.typical_chances(chances, [0.25, 0.75])
+        self.assertAlmostEqual(typical[1], 57.5)                           # 20 x 0.25 + 70 x 0.75
+        self.assertEqual(stars.most_common(typical), 1)
+        self.assertEqual(stars.most_common({2: 40.0, 1: 40.0, 0: 20.0}), 1)          # tie: the lower star
+
+    def test_nova_base_and_availability(self):
+        row = lambda source, **d: {'equipment_source': source, 'item': source, 'base_damage': {'m_' + k: v for k, v in d.items()}}
+        # Surtling: 10 blunt + 40 fire at half = 30. Chop is not counted.
+        self.assertEqual(stars.nova_base({'a': row('m_defaultItems[0]', blunt=10, fire=40, chop=99)}), (30, 'default'))
+        # Slot 0 has no attack: (90 + 60) / 3 items.
+        self.assertEqual(stars.nova_base({'a': row('m_defaultItems[1]', pierce=90), 'b': row('m_defaultItems[2]', pierce=60)}), (50, 'gaps'))
+        # Weapon in hand: elements whole, poison / 6, averaged over the random weapons.
+        self.assertEqual(stars.nova_base({'a': row('m_randomWeapon[0]', slash=20), 'b': row('m_randomWeapon[1]', fire=30, poison=60)}), (30, 'random'))
+        self.assertEqual(stars.nova_base({}), (0, 'none'))
+        self.assertEqual(stars.nova_base({'a': row('m_defaultItems[0]', blunt=900)})[0], 500)
+        nova = {'Config': {'BasePower': 2, 'PerlevelPower': 0.1}}
+        s = stars.StarSettings({'CreatureConfiguration': {'Surtling': {'RequiredModifiers': {'FireNova': 'Minor'}}}},
+                               {**self.CFG, 'MaxMinorModifiersPerCreature': 3.0, 'MaxMinorModifiersPerBoss': 0.0},
+                               {'MinorModifiers': {'FireNova': nova, 'FrostNova': {**nova, 'UnallowedCreatures': ['Hare']}}})
+        self.assertEqual(s.nova_power()['FireNova'], [2, 0.1])
+        self.assertEqual(s.novas('Surtling', 'Swamp', 5), {'FireNova': 0, 'FrostNova': 2})   # the required one takes a star
+        self.assertEqual(s.novas('Hare', 'Meadows', 5), {'FireNova': 1})
+        self.assertEqual(s.novas('Boar', 'Meadows', 0), {})                # no star, no roll
+        self.assertEqual(s.novas('Bonemass', 'Swamp', 5, boss=True), {})
+
+    def test_armorview_star_odds_and_novas(self):
+        from valdb import armorview
+        data = armorview.build('s9')
+        for biome, weights in data['band_weights'].items():
+            self.assertEqual(len(weights), len(data['bands']))
+            self.assertAlmostEqual(sum(weights), 1, msg=biome)
+        for name, c in data['creatures'].items():
+            self.assertEqual(len(c['typ']), len(c['by']))
+            self.assertAlmostEqual(sum(c['typ']), 100, places=2, msg=name)
+        self.assertEqual(data['creatures']['Surtling']['nova'][:2], [30, 'default'])
+
+    def test_armorview_stages_before_and_after_the_overrides(self):
+        from valdb import armorview, tune
+        se = 'SE_CrusaderArmor_DO'
+        dump = armorview.DUMPS / 's9' / 'ObjectDBStatusEffects.yaml'
+        if not dump.is_file() or se not in tune.load_overrides()['statusEffects']:
+            self.skipTest('needs the s9 scrape and the server RecipeManager overrides')
+        data = armorview.build('s9')
+        original, no_armor = (data['stages'][k]['effects'][se] for k in ('original', 'noArmor'))
+        self.assertIn(['slash', 'Resistant'], original['r'])
+        self.assertEqual(original['am'], 0)
+        self.assertEqual((no_armor['r'], no_armor['am']), ([], 0))
+        self.assertEqual(data['effects'][se]['r'], [])
+        # Armor sits on whichever effects the tuning picks; every one must be gone from the noArmor stage.
+        tuned = [k for k, e in tune.load_overrides()['statusEffects'].items() if e.get('armor') and k in data['effects']]
+        self.assertTrue(all(data['effects'][k]['am'] or data['effects'][k]['aa'] for k in tuned))
+        self.assertTrue(all(data['stages']['noArmor']['effects'][k]['am'] == data['stages']['original']['effects'][k]['am'] for k in tuned))
+        self.assertLessEqual(set(data['stages']['original']['pieces']), set(data['pieces']))
+        self.assertTrue(all(len(a) == 3 for c in data['creatures'].values() for a in c['atk']))
+
+    def test_tune_adds_a_status_effect_once(self):
+        from valdb import tune
+        changes = {'items': {'Helm': {'setBonus': {'name': 'S', 'size': 3, 'statusEffect': 'SE_New'}}},
+                   'statusEffects': {'SE_New': {'action': 'Add', 'name': 'New', 'armor': {'multiplier': 0.15}},
+                                     'SE_Old': {'armor': {'multiplier': 0.15}}}}
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            path = Path(folder) / 'StatusEffects.yaml'
+            path.write_text('# header\nstatusEffects:\n  mine:\n    action: Modify\n    prefab: SE_Old\n    resistances: []\n')
+            tune.apply_to(folder, changes)
+            first = path.read_text()
+            tune.apply_to(folder, changes)
+            self.assertEqual(path.read_text(), first)
+            self.assertTrue(first.startswith('# header\n'))
+            loaded = tune.load_overrides(folder)
+            self.assertEqual(loaded['addedEffects'], {'SE_New': {'action': 'Add', 'prefab': 'SE_New', 'name': 'New',
+                                                                 'armor': {'multiplier': 0.15}}})
+            self.assertEqual(loaded['statusEffects'], {'SE_Old': {'action': 'Modify', 'prefab': 'SE_Old', 'resistances': [],
+                                                                  'armor': {'multiplier': 0.15}}})
+            self.assertEqual(loaded['items']['Helm']['setBonus']['size'], 3)
+            # A later tweak without an action edits the Add entry, whatever it is called.
+            path.write_text(first.replace('  SE_New:', '  renamed:'))
+            tune.apply_to(folder, {'statusEffects': {'SE_New': {'armor': {'multiplier': 0.2}}}})
+            loaded = tune.load_overrides(folder)
+            self.assertEqual(loaded['addedEffects']['SE_New']['armor'], {'multiplier': 0.2})
+            self.assertNotIn('SE_New', loaded['statusEffects'])
 
     def test_food_health_by_state(self):
         from valdb import spec
