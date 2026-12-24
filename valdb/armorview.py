@@ -22,8 +22,18 @@ Most common star: each creature's star odds averaged over the biome's distance b
 (valdb.stars.World), or in one band. Death novas: valdb.stars.nova_base / novas; the page adds the
 difficulty, resistances and armor.
 
-Epic Loot defenses are entered by hand on the Character sheet; their resistance caps come
-from the server's magiceffects.json and patches (valdb.ttd.resistance_caps).
+Gear slots: one utility and one trinket slot from vanilla plus the server's ExtraSlots setting; the page can add
+more for unique items that grant them. ExtraSlots also says which utility items cannot be worn together.
+
+Potions: every mead, Barley wine and eitr potion in the dump with the status effect it gives. They count for the
+page's own character through the same status-effect path as gear.
+
+Forsaken powers: every GP_ status effect in the dump. The page's own character can switch them on; they count through
+the same path as potions.
+
+Epic Loot: every defense with the server's values comes from valdb.eldefense (baseconfig + patches), the
+resistance caps from valdb.ttd.resistance_caps. valdb/armorview.epicloot.js holds the character's gear,
+profiles, the hit-by-hit fight and the Character sheet; it is put into the page at build time.
 """
 import argparse
 import json
@@ -33,18 +43,46 @@ from pathlib import Path
 
 import yaml
 
-from . import creatures as creature_db, presets, spec, stars, ttd, tune
+from . import creatures as creature_db, eldefense, presets, spec, stars, ttd, tune
 
 ROOT = Path(__file__).resolve().parent.parent
 DUMPS = ROOT / 'data' / 'recipemanager'
 BIOMES_FILE = Path(__file__).resolve().parent / 'biomes.yaml'
 TEMPLATE = Path(__file__).resolve().parent / 'armorview.template.html'
+EPICLOOT_JS = Path(__file__).resolve().parent / 'armorview.epicloot.js'
 DEFAULT_OUT = ROOT / 'web' / 'armor.html'
 TYPES = creature_db.TYPES
-# Vanilla debuffs that change damage taken; vanilla temporary buffs (meads etc.) are left out.
+# Vanilla debuffs that change damage taken; of the vanilla temporary buffs only meads
+# and forsaken powers are listed (_potions, _powers).
 DEBUFFS = ('Wet', 'Cold', 'Freezing')
 Loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
 EPICLOOT = stars.DEFAULT_DIR / 'EpicLoot'
+EXTRASLOTS = stars.DEFAULT_DIR / 'shudnal.ExtraSlots.cfg'
+
+
+def _gear_slots(items, path=EXTRASLOTS):
+    """Utility and trinket slots every player has, and the utility items that exclude each other, from ExtraSlots.
+
+    'unique' is a list of prefab lists. ExtraSlots compares item names, so each entry of the setting (a prefab or a
+    name like $item_beltstrength) stands for every prefab with that name; entries not in the dump are kept as written."""
+    text = Path(path).read_text(encoding='utf-8-sig')
+
+    def setting(key):
+        found = re.search(rf'^{re.escape(key)}[ \t]*=[ \t]*(.*?)[ \t]*$', text, re.M)
+        if not found:
+            raise KeyError(f'{path}: no setting "{key}"')
+        return found.group(1)
+
+    unique = []
+    for group in setting('Unique utility items').split(','):
+        prefabs = []
+        for entry in filter(None, map(str.strip, group.split(':'))):
+            name = (items.get(entry) or {}).get('name') or entry
+            prefabs += [entry] + [k for k, v in items.items() if v.get('name') == name]
+        if prefabs:
+            unique.append(list(dict.fromkeys(prefabs)))
+    # One of each in vanilla; ExtraSlots adds 0 to 4 utility slots and no trinket slot.
+    return {'utility': 1 + max(0, min(4, int(setting('Amount of extra utility slots')))), 'trinket': 1, 'unique': unique}
 
 
 def _el_caps():
@@ -89,12 +127,40 @@ def _piece(prefab, item, slot, biome, recipe):
     return {'n': _label(prefab), 'slot': slot, 'b': biome, 'a': armor.get('armor', 0), 'pl': armor.get('armorPerLevel', 0),
             'mq': (item.get('quality') or {}).get('maxLevel', 1), 'r': _resistances(item),
             'sb': [bonus['name'], bonus.get('size', 0), _slot(bonus.get('statusEffect'))] if bonus.get('name') else None,
+            'mv': armor.get('movementModifier') or 0, 'er': armor.get('eitrRegenModifier') or 0,
             'eq': _slot(effects.get('equipped')), 'adr': _slot(effects.get('fullAdrenaline')), 'rc': recipe}
 
 
 def _slot(name):
     """RecipeManager writes None to empty a status effect slot."""
     return None if not name or name == 'None' else name
+
+
+def _potions(items, effects):
+    """Meads and potions. Item to effect is the item's food.consumeStatusEffect; 'se' is None when the dump lacks it."""
+    out = {}
+    for prefab, item in items.items():
+        food = item.get('food') or {}
+        if not food.get('isDrink') or not re.match(r'(Mead|BarleyWine|PotionEitr)(?!Base)', prefab):
+            continue
+        se = _slot(food.get('consumeStatusEffect'))
+        entry = effects.get(se) or {}
+        category = entry.get('category') or ''
+        group = 'resistance' if any('Resistant' in m or m == 'Immune' for _, m in _resistances(entry)) else \
+            next((g for g in ('health', 'stamina', 'eitr') if category == g + 'potion'), None) or \
+            next((g for g in ('stamina', 'health', 'eitr') if entry.get(g)), 'other')
+        out[prefab] = {'n': _label(prefab), 'se': se if entry else None, 'cat': category, 'g': group}
+    return out
+
+
+# Boss order, for listing only; a power the mod set adds comes after these.
+POWER_ORDER = ('GP_Eikthyr', 'GP_TheElder', 'GP_Bonemass', 'GP_Moder', 'GP_Yagluth', 'GP_Queen', 'GP_Fader')
+
+
+def _powers(effects):
+    """{status effect: name} of the forsaken powers. What each one does stays in its status effect."""
+    rank = {k: i for i, k in enumerate(POWER_ORDER)}
+    return {k: _label(k[3:]) for k in sorted((k for k in effects if k.startswith('GP_')), key=lambda k: (rank.get(k, len(rank)), k))}
 
 
 def _effect(prefab, entry, group, new):
@@ -165,9 +231,13 @@ def build(profile='s9'):
                 missing.append(prefab)
                 continue
             foods[prefab] = {'n': _label(prefab), 'b': biome, 'h': food.get('health', 0), 's': food.get('stamina', 0),
-                             'e': food.get('eitr', 0), 'd': food.get('duration', 0)}
+                             'e': food.get('eitr', 0), 'd': food.get('duration', 0), 'rg': food.get('regen') or 0}
 
-    used = {}
+    potions, powers = _potions(items, effects), _powers(effects)
+    used = dict.fromkeys(powers, 'power')
+    for potion in potions.values():
+        if potion['se']:
+            used[potion['se']] = 'potion'
     for piece in pieces.values():
         for key, group in ((piece['sb'][2] if piece['sb'] else None, 'set'), (piece['eq'], 'equipped'),
                            (piece['adr'], 'adrenaline')):
@@ -228,11 +298,20 @@ def build(profile='s9'):
                                'nova': [*stars.nova_base(raw_attacks[name]), sls.novas(name, c['biome'], top, c['boss'])]}
 
     return {'profile': profile, 'scraped_at': manifest.get('scraped_at'), 'biomes': biomes['biomes'],
-            'sets': sets, 'pieces': pieces, 'foods': foods, 'effects': chosen, 'creatures': creatures,
+            'sets': sets, 'pieces': pieces, 'foods': foods, 'potions': potions, 'powers': powers, 'effects': chosen,
+            'creatures': creatures,
             'stages': {'original': stage(*raw), 'noArmor': stage(*no_armor)},
             'bands': bands, 'band_weights': weights, 'world_radius': world.radius,
             'nova': {n: [*stars.NOVAS[n], *power] for n, power in sls.nova_power().items()}, 'no_attack': skipped,
-            'food_states': spec.FOOD_STATES, 'el_caps': _el_caps(), 'star_dmg': [sls.cfg['EnemyDamageLevelMultiplier'], sls.cfg['BossEnemyDamageMultiplier']], 'missing': sorted(set(missing))}
+            'food_states': spec.FOOD_STATES, 'el_caps': _el_caps(), 'el': eldefense.table(EPICLOOT), 'slots': _gear_slots(items),
+            'star_dmg': [sls.cfg['EnemyDamageLevelMultiplier'], sls.cfg['BossEnemyDamageMultiplier']], 'missing': sorted(set(missing))}
+
+
+def page(data):
+    """The whole page as text, with the data and the Epic Loot script put in."""
+    payload = json.dumps(data, separators=(',', ':')).replace('</', '<\\/')
+    return TEMPLATE.read_text(encoding='utf-8').replace('/*EPICLOOT*/', EPICLOOT_JS.read_text(encoding='utf-8')) \
+        .replace('/*DATA*/null', payload)
 
 
 def main(argv=None):
@@ -245,8 +324,7 @@ def main(argv=None):
     except (OSError, KeyError) as error:
         print(error, file=sys.stderr)
         return 1
-    payload = json.dumps(data, separators=(',', ':')).replace('</', '<\\/')
-    args.out.write_text(TEMPLATE.read_text(encoding='utf-8').replace('/*DATA*/null', payload), encoding='utf-8')
+    args.out.write_text(page(data), encoding='utf-8')
     print(f"{args.out}: {len(data['sets'])} sets, {len(data['pieces'])} items, {len(data['foods'])} foods, "
           f"{len(data['effects'])} status effects, {len(data['creatures'])} creatures")
     if data['missing']:

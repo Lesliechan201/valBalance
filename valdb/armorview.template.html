@@ -10,21 +10,21 @@
   --chip: #ecebe6; --chip-on: #2f5d8a; --chip-on-ink: #ffffff; --chip-near: #c9d8e8;
   --band-red: #a3241b; --band-orange: #f2a154; --band-yellow: #f7e382; --band-green: #a9d6ae; --band-ink: #1d1d1b; --band-red-ink: #ffffff;
   --pin: #eef3f8; --good: #b9d9bd; --bad: #e8b4ad; --edit: #a3241b; --edit-ink: #ffffff;
-  --small: #257de0; --large: #e24d8b;
+  --small: #257de0; --large: #e24d8b; --prof: #7a4fd0; --roll: #0c8a6a;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #171716; --panel: #212120; --ink: #ecebe7; --muted: #9b9a95; --line: #363633; --accent: #8cb4dc;
     --chip: #2c2c2a; --chip-on: #8cb4dc; --chip-on-ink: #10161c; --chip-near: #33475b;
     --band-red: #c4352a; --band-orange: #dd8433; --band-yellow: #dcc64e; --band-green: #5da468; --band-ink: #171716; --band-red-ink: #ffffff;
-    --pin: #1d2833; --good: #2f5535; --bad: #6e3631; --edit: #d6493d; --edit-ink: #ffffff; --small: #338ced; --large: #e24d8b;
+    --pin: #1d2833; --good: #2f5535; --bad: #6e3631; --edit: #d6493d; --edit-ink: #ffffff; --small: #338ced; --large: #e24d8b; --prof: #9a78e6; --roll: #22a583;
   }
 }
 :root[data-theme="dark"] {
   --bg: #171716; --panel: #212120; --ink: #ecebe7; --muted: #9b9a95; --line: #363633; --accent: #8cb4dc;
   --chip: #2c2c2a; --chip-on: #8cb4dc; --chip-on-ink: #10161c; --chip-near: #33475b;
   --band-red: #c4352a; --band-orange: #dd8433; --band-yellow: #dcc64e; --band-green: #5da468; --band-ink: #171716; --band-red-ink: #ffffff;
-  --pin: #1d2833; --good: #2f5535; --bad: #6e3631; --edit: #d6493d; --edit-ink: #ffffff; --small: #338ced; --large: #e24d8b;
+  --pin: #1d2833; --good: #2f5535; --bad: #6e3631; --edit: #d6493d; --edit-ink: #ffffff; --small: #338ced; --large: #e24d8b; --prof: #9a78e6; --roll: #22a583;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -149,6 +149,27 @@ svg.prog { display: block; }
 #progClear { position: absolute; left: -40px; top: 1px; padding: 1px 5px; }
 .picker .chip:disabled { opacity: .45; }
 #progTip { position: fixed; z-index: 3; pointer-events: none; white-space: pre-line; max-width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; font-size: 12px; box-shadow: 0 2px 8px #0004; }
+table.gear td, table.gear th, table.defs td { vertical-align: top; }
+table.defs tr.group td, table.gear tr.group td { background: var(--bg); font-weight: 600; color: var(--muted); font-size: 12px; }
+table.defs tr.pinnedrow td, table.gear tr.pinnedrow th, table.gear tr.pinnedrow td { background: var(--pin); }
+.fx { margin-bottom: 3px; white-space: nowrap; }
+table.gear select, select[data-cg="addPotion"] { max-width: 210px; }
+table.gear .slotsel { min-width: 0; width: 190px; }
+table.gear td .res { white-space: normal; }
+.fx .x, table.gear th .x { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; padding: 0 6px; }
+.fx .x:hover, table.gear th .x:hover { color: var(--ink); }
+.cellnum small { font-weight: 400; font-size: 11px; }
+.cellnum .tag { background: none; border: 1px solid currentColor; }
+.rbar { display: inline-block; position: relative; width: 120px; height: 9px; background: var(--chip); border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.rbar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 3px; }
+.rbar i.over { background: var(--band-red); }
+.rbar b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+.rbar b.cap { background: var(--muted); }
+.prog .xline { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.prog .xline.avg2 { stroke-width: 2; stroke-dasharray: 6 5; }
+.prog .prof { stroke: var(--prof); } .prog .roll { stroke: var(--roll); }
+.prog .xmark { stroke: var(--panel); stroke-width: 1.5; } .prog .xmark.prof, .prog text.prof { fill: var(--prof); } .prog .xmark.roll, .prog text.roll { fill: var(--roll); }
+.prog text.val.prof, .prog text.val.roll { stroke: var(--panel); }
 table.novas td.nv { min-width: 110px; font-weight: 600; font-variant-numeric: tabular-nums; }
 table.novas td.nv small { display: block; font-size: 11px; font-weight: 400; }
 table.novas td.nv small.always { font-weight: 700; }
@@ -170,6 +191,7 @@ td.first3, th.first3 { border-left: 1px solid var(--line); }
       <div class="sub" id="source"></div>
     </div>
     <div class="grow"></div>
+    <div id="profBadge"></div>
     <div class="seg" id="mode"><button data-v="limited">Limited</button><button data-v="free">Free</button></div>
     <div class="seg" id="page"><button data-v="character">Character</button></div>
     <div class="seg" id="tuneBtn"><button class="edit">Tune</button></div>
@@ -220,9 +242,14 @@ td.first3, th.first3 { border-left: 1px solid var(--line); }
 const DATA = /*DATA*/null;
 const BIOMES = DATA.biomes;
 const BODY = ['helmet', 'chest', 'legs', 'cape'];
-const EXTRA = ['utility1', 'utility2', 'trinket'];
-const SLOT_KIND = { helmet: 'helmet', chest: 'chest', legs: 'legs', cape: 'cape', utility1: 'utility', utility2: 'utility', trinket: 'trinket' };
-const SLOT_LABEL = { helmet: 'Helmet', chest: 'Chest', legs: 'Legs', cape: 'Cape', utility1: 'Utility 1', utility2: 'Utility 2', trinket: 'Trinket' };
+// Utility and trinket slots: state.slotCount of each, never fewer than the server gives (DATA.slots, from ExtraSlots).
+// The first trinket keeps the plain name 'trinket'.
+const SLOT_MIN = { utility: DATA.slots.utility, trinket: DATA.slots.trinket }, SLOT_MAX = { utility: Math.max(6, SLOT_MIN.utility), trinket: Math.max(3, SLOT_MIN.trinket) };
+const slotKey = (kind, n) => kind === 'trinket' && n === 1 ? 'trinket' : kind + n;
+const slotKeys = count => ['utility', 'trinket'].flatMap(kind => Array.from({ length: count[kind] }, (_, i) => slotKey(kind, i + 1)));
+const EXTRA = slotKeys(SLOT_MAX);
+const SLOT_KIND = Object.fromEntries(BODY.map(s => [s, s]).concat(EXTRA.map(s => [s, s.replace(/\d+$/, '')])));
+const SLOT_LABEL = Object.fromEntries(Object.keys(SLOT_KIND).map(s => [s, s[0].toUpperCase() + s.slice(1).replace(/(\d+)$/, ' $1')]));
 const BIOME_LABEL = { BlackForest: 'Black Forest', AshLands: 'Ashlands', DeepNorth: 'Deep North', serpent: 'Serpent' };
 const bl = b => BIOME_LABEL[b] || b;
 // HitData.ApplyModifier
@@ -320,7 +347,7 @@ function renderTunePanel() {
       Object.keys(t).map(f => `${FIELD[f]}: <span class="muted">${esc(showVal(f, ORIG[kind][k][f]))}</span> → <b>${esc(showVal(f, t[f]))}</b>`).join('<br>') +
       `</td><td><button class="chip" data-trevert="${kind}|${esc(k)}">Revert</button></td></tr>`);
   }
-  $('tunePanel').innerHTML = `<h2>Tuning <span class="muted" style="font-weight:400">${state.editing ? 'Edit armor and resistances in the loadout above (pick individual pieces for utility and trinkets) and on the Status effects tab. ' : ''}Changes stay in this browser until exported.</span>
+  $('tunePanel').innerHTML = `<h2>Tuning <span class="muted" style="font-weight:400">${state.editing ? 'Edit armor and resistances in the loadout above and on the Status effects tab. ' : ''}Changes stay in this browser until exported.</span>
       ${n ? '<button class="chip" id="tuneExport">Export changes</button><button class="chip" id="tuneRevertAll">Revert all</button>' : ''}</h2>` +
     (n ? `<div class="scroll"><table><tbody>${rows.join('')}</tbody></table></div>
       <div class="note">After exporting run <code>python -m valdb.tune</code> (add <code>--profile s9</code> to test in the local game too), then <code>python -m valdb.armorview</code>. Changes that match the rebuilt page drop out of this list on their own.</div>`
@@ -329,7 +356,7 @@ function renderTunePanel() {
 
 const state = {
   mode: 'limited', selected: ['Swamp'], foodBiome: 'Swamp', serpent: false, foodState: 'full', agg: 'heaviest',
-  bosses: false, stockQ: 2, difficulty: 1.5, set: null, individual: false, slots: {}, forced: [], setBonuses: true,
+  bosses: false, stockQ: 2, difficulty: 1.5, set: null, individual: false, slots: {}, slotCount: null, forced: [], setBonuses: true,
   tab: 'creatures', detail: null, effectFilter: '', effectsHtdOnly: false, focus: 'Swamp', autoPick: true,
   itemFilter: '', itemSide: 'all', itemsInView: true,
   foodProfiles: {}, foodEdit: false, page: 'htd', el: {}, stars: '0', where: 'typical', editing: false, tune: { pieces: {}, effects: {} },
@@ -375,30 +402,8 @@ function foodPick(serpent) {
   const p = foodProfile(serpent);
   return p ? p.filter(k => k && DATA.foods[k]) : autoFoods(serpent);
 }
-// Player.GetTotalFoodValue: base 25 health / 50 stamina plus food (decayed by food state); Epic Loot adds
-// its flat pools after, then scales each by its percent effect (IncreasePlayerBaseStats).
-function pools(list) {
-  const f = DATA.food_states[state.foodState];
-  const sum = key => list.reduce((s, k) => s + DATA.foods[k][key], 0) * f;
-  return {
-    hp: (25 + sum('h') + el('IncreaseHealth')) * (1 + el('PercentHealth') / 100),
-    st: (50 + sum('s') + el('IncreaseStamina')) * (1 + el('PercentStamina') / 100),
-    ei: sum('e') + el('IncreaseEitr'),
-  };
-}
-function foodHealth(list) { return pools(list).hp; }
 
-// ---------- Epic Loot (entered on the Character sheet, in %) ----------
-const RESIST_EFFECT = { blunt: 'AddBluntResistancePercentage', slash: 'AddSlashingResistancePercentage',
-  pierce: 'AddPiercingResistancePercentage', fire: 'AddFireResistancePercentage', frost: 'AddFrostResistancePercentage',
-  lightning: 'AddLightningResistancePercentage', poison: 'AddPoisonResistancePercentage', spirit: 'AddSpiritResistancePercentage' };
-const PHYSICAL = new Set(['blunt', 'slash', 'pierce']);
-const el = k => +state.el[k] || 0;
-// ModifyResistance: specific + group, clamped to the specific effect's MaxResistance.
-function elResist(t) {
-  const group = PHYSICAL.has(t) ? 'AddPhysicalResistancePercentage' : 'AddElementalResistancePercentage';
-  return Math.max(0, Math.min((el(RESIST_EFFECT[t]) + el(group)) / 100, DATA.el_caps[RESIST_EFFECT[t]] ?? 1));
-}
+/*EPICLOOT*/
 
 // ---------- defense ----------
 function pieceArmor(prefab, q) { const p = DATA.pieces[prefab]; return p ? p.a + p.pl * Math.max(0, q - 1) : 0; }
@@ -412,38 +417,13 @@ function activeEffects(equipped) {
       if (sb && sb[2] && counts[sb[0]] >= sb[1] && DATA.effects[sb[2]]) out.set(sb[2], 'set bonus');
     }
   }
-  for (const { prefab } of equipped) { const eq = DATA.pieces[prefab]?.eq; if (eq && DATA.effects[eq]) out.set(eq, 'equipped'); }
+  for (const { prefab, se, slot } of equipped) {
+    const eq = DATA.pieces[prefab]?.eq;
+    if (eq && DATA.effects[eq]) out.set(eq, 'equipped');
+    if (se && DATA.effects[se]) out.set(se, slot);
+  }
   for (const k of state.forced) if (DATA.effects[k]) out.set(k, 'checked');
   return out;
-}
-function defense(equipped) {
-  // equipped: [{slot, prefab, q}] ; Player.GetBodyArmor / ApplyArmorDamageMods use body slots only, chest, legs, helmet, cape.
-  const mods = Object.fromEntries(TYPES.map(t => [t, 'Normal']));
-  let armor = 0;
-  for (const slot of ['chest', 'legs', 'helmet', 'cape']) {
-    const e = equipped.find(x => x.slot === slot);
-    if (!e) continue;
-    armor += pieceArmor(e.prefab, e.q) * (1 + el('ModifyArmor.' + slot) / 100);
-    applyMods(mods, DATA.pieces[e.prefab]?.r);
-  }
-  const effects = activeEffects(equipped);
-  for (const k of effects.keys()) {
-    const se = DATA.effects[k];
-    armor += se.aa || 0;
-    if (se.am) armor *= 1 + se.am;
-    applyMods(mods, se.r);
-  }
-  const res = Object.fromEntries(TYPES.map(t => [t, elResist(t)]));
-  return { armor, mods, effects, res };
-}
-function hitTaken(damage, def) {
-  const after = {};
-  let total = 0;
-  for (const [t, v] of Object.entries(damage)) { after[t] = v * state.difficulty * (1 - (def.res[t] || 0)) * MOD[def.mods[t] || 'Normal']; total += after[t]; }
-  const ratio = total > 0 ? applyArmor(total, def.armor) / total : 1;
-  let hit = 0, poison = 0;
-  for (const [t, v] of Object.entries(after)) { if (t === 'poison') poison += v * ratio; else hit += v * ratio; }
-  return { hit, poison, raw: Object.values(damage).reduce((a, b) => a + b, 0) };
 }
 // Max stars: the creature at the highest star count SLS can roll for it (valdb.stars.reachable_max_stars),
 // its attack x the SLS damage factor, plus elemental majors. SLS adds each infusion as power x the hit's
@@ -503,14 +483,14 @@ function creatureRow(name, c, def, health, star) {
   for (const [atk, dmg, iv] of c.atk) {
     let best = null;
     for (const v of starVariants(c, dmg, star)) {
-      const r = hitTaken(v.dmg, def);
-      if (!best || r.hit > best.hit) best = { ...r, atk, iv, mods: v.label };
+      const r = def.potion ? fightWithPotion(v.dmg, def, health, iv, def.potion) : fight(v.dmg, def, health, iv, best);
+      if (r && (!best || harder(r, best) < 0)) best = { ...r, atk, iv, mods: v.label };
     }
-    if (best) all.push({ ...best, htd: best.hit > 0 ? Math.ceil(health / best.hit) : null });
+    if (best) all.push(best);
   }
-  all.sort((a, b) => b.hit - a.hit || b.poison - a.poison);
-  let hits = all.filter(h => h.hit > 0 || h.poison > 0);
-  if (!hits.length || hits[0].hit <= 0) {
+  all.sort((a, b) => harder(a, b) || b.poison - a.poison);
+  let hits = all.filter(h => h.htd || h.poison > 0);
+  if (!hits.length || !hits[0].htd) {
     if (star == null || !all.length) return null;
     if (!hits.length) hits = all.slice(0, 1);
   }
@@ -532,12 +512,12 @@ function pinnedRows(def, health, biome, pins) {
 }
 const band = v => v == null ? '' : v <= 1 ? 'b1' : v <= 2 ? 'b2' : v <= 5 ? 'b3' : 'b4';
 // Hardest hit of a creature at s stars; mods 'none' drops the elemental majors (unmodified creature).
-function hitAtStar(c, def, s, mods) {
+function hitAtStar(c, def, s, mods, health) {
   const m = mods === 'none' ? { ...c.by[s], req: [], free: 0 } : c.by[s];
   let best = null;
-  for (const [atk, dmg] of c.atk) for (const v of modVariants(m, dmg)) {
-    const r = hitTaken(v.dmg, def);
-    if (!best || r.hit > best.hit) best = { ...r, atk, mods: v.label };
+  for (const [atk, dmg, iv] of c.atk) for (const v of modVariants(m, dmg)) {
+    const r = fight(v.dmg, def, health, iv, best);
+    if (r && (!best || harder(r, best) < 0)) best = { ...r, atk, mods: v.label };
   }
   return best;
 }
@@ -549,10 +529,10 @@ function setsInView() {
     .sort((a, b) => BIOMES.indexOf(a[1].b) - BIOMES.indexOf(b[1].b) || a[0].localeCompare(b[0]));
 }
 // Sets in view ranked against the focus biome: HTD against its hardest-hitting creature, then HTD
-// against the average hit of all its creatures (health / mean hit), then armor. Stock quality and the
+// against the average hit of all its creatures (health / mean hit; a drained shield counts as its average hit), then armor. Stock quality and the
 // current food apply.
 function avgHtd(rows, health) {
-  const hit = rows.length ? rows.reduce((a, x) => a + x.hit, 0) / rows.length : 0;
+  const hit = rows.length ? rows.reduce((a, x) => a + x.eff, 0) / rows.length : 0;
   return hit > 0 ? health / hit : 0;
 }
 function rankedSets() {
@@ -587,10 +567,12 @@ function applySet(name) {
     state.slots[slot] = prefab ? { prefab, q: Math.min(old?.q || state.stockQ, DATA.pieces[prefab].mq) } : null;
   }
 }
+const loadoutSlots = () => BODY.concat(slotKeys(state.slotCount));
 function loadoutEquipped() {
-  const slots = state.individual ? BODY.concat(EXTRA) : BODY;
-  return slots.filter(s => state.slots[s]?.prefab && DATA.pieces[state.slots[s].prefab])
-    .map(s => ({ slot: SLOT_KIND[s], key: s, prefab: state.slots[s].prefab, q: state.slots[s].q }));
+  return loadoutSlots().filter(s => state.slots[s]?.prefab && DATA.pieces[state.slots[s].prefab])
+    .map(s => ({ slot: SLOT_KIND[s], key: s, prefab: state.slots[s].prefab, q: state.slots[s].q }))
+    .concat(potionRows().filter(p => p.se && !p.clash).map(p => ({ slot: 'potion', key: 'potion', prefab: p.k, q: 1, se: p.se })))
+    .concat(state.char.powers.map(k => ({ slot: 'power', key: 'power', prefab: k, q: 1, se: k })));
 }
 function stockEquipped(set) {
   return BODY.filter(s => set.p[s]).map(s => ({ slot: s, prefab: set.p[s], q: Math.min(state.stockQ, DATA.pieces[set.p[s]].mq) }));
@@ -619,9 +601,9 @@ function renderTop() {
     return (i ? '<span class="arrow">→</span>' : '') +
       `<button class="chip ${on ? 'on' : near ? 'near' : ''}" data-b="${b}" ${state.mode === 'free' ? 'disabled' : ''}>${bl(b)}</button>`;
   }).join('');
-  if (view.length && !view.includes(state.foodBiome)) state.foodBiome = view.includes(state.selected[0]) ? state.selected[0] : view[0];
+  if (!held() && view.length && !view.includes(state.foodBiome)) state.foodBiome = view.includes(state.selected[0]) ? state.selected[0] : view[0];
   // With no biome selected the current food stays, so HP does not jump.
-  $('foodBiome').innerHTML = (view.length ? view : [state.foodBiome]).map(b => `<option value="${b}" ${b === state.foodBiome ? 'selected' : ''}>${bl(b)}</option>`).join('');
+  $('foodBiome').innerHTML = BIOMES.filter(b => view.includes(b) || b === state.foodBiome).map(b => `<option value="${b}" ${b === state.foodBiome ? 'selected' : ''}>${bl(b)}</option>`).join('');
   $('serpent').checked = state.serpent;
   for (const b of $('foodState').children) b.classList.toggle('on', b.dataset.v === state.foodState);
   $('agg').value = state.agg;
@@ -640,7 +622,7 @@ function renderTop() {
   const pool = pools(picked);
   $('foodsUsed').innerHTML = `Foods${custom ? '<span class="tag new">custom</span>' : ''}: ` + (picked.map(k => `<b>${esc(DATA.foods[k].n)}</b> ${Math.round(DATA.foods[k].h * f)} HP / ${Math.round(DATA.foods[k].s * f)} st`).join(' · ') || 'none') +
     ` → <b>${Math.round(pool.hp)} HP</b> · <b>${Math.round(pool.st)} stamina</b>${pool.ei ? ` · <b>${Math.round(pool.ei)} eitr</b>` : ''}` +
-    ` <span class="muted">(base 25 HP, 50 stamina${Object.values(state.el).some(v => +v) ? ', + Epic Loot' : ''})</span>` +
+    ` <span class="muted">(base 25 HP, 50 stamina${EL !== NO_EL ? ', + Epic Loot' : ''})</span>` +
     (state.foodState === 'refresh' ? ' · 81.2% of food values: earliest re-eat point' : '');
   $('foodEdit').classList.toggle('on', state.foodEdit);
   renderFoodEditor(picked, custom);
@@ -662,12 +644,24 @@ function renderFoodEditor(picked, custom) {
     `<span class="muted">${custom ? 'Saved' : 'Auto pick'} for ${bl(state.foodBiome)}${state.serpent ? ' + serpent' : ''}. Auto leaves out feasts and Cooked fish. Profiles stay saved in this browser.</span>`;
 }
 
+// The item picker of one slot, on the loadout and on the Character sheet.
+function slotPicker(slot) {
+  const cur = state.slots[slot], kind = SLOT_KIND[slot];
+  const choices = Object.entries(DATA.pieces).filter(([k, x]) => x.slot === kind && (inView(x.b) || k === cur?.prefab))
+    .sort((a, b) => BIOMES.indexOf(a[1].b) - BIOMES.indexOf(b[1].b) || a[1].n.localeCompare(b[1].n));
+  // Armor at the quality the piece would be equipped at (the change handler's rule); body slots only.
+  const armorOf = (k, x) => BODY.includes(slot) ? `(${Math.round(pieceArmor(k, Math.min(cur?.q || state.stockQ, x.mq)))}) ` : '';
+  return `<select class="slotsel" data-slot="${slot}" aria-label="${SLOT_LABEL[slot]} item"><option value="">— empty —</option>` +
+    choices.map(([k, x]) => `<option value="${esc(k)}" ${k === cur?.prefab ? 'selected' : ''}>${armorOf(k, x)}${esc(x.n)} (${bl(x.b)})</option>`).join('') + '</select>';
+}
+
 function renderLoadout() {
   if (state.selected.length && !viewBiomes().includes(state.focus)) { state.focus = state.selected[0]; state.autoPick = true; }
   const groups = groupedSets();
   if (state.set && !DATA.sets[state.set]) state.set = null;
   // Default to the best set of the focus biome (the first group when it has sets).
-  if (groups.length && (state.autoPick || !state.set)) applySet(groups[0].items[0].name);
+  const byHand = state.individual && Object.values(state.slots).some(Boolean);
+  if (groups.length && (state.autoPick && !held() || !state.set && !byHand)) applySet(groups[0].items[0].name);
   state.autoPick = false;
   let options = '';
   for (const g of groups) {
@@ -677,24 +671,16 @@ function renderLoadout() {
     }
     options += '</optgroup>';
   }
-  const slots = state.individual ? BODY.concat(EXTRA) : BODY;
-  const equipped = loadoutEquipped();
+  if (!state.set) options = '<option value="" selected>— own pieces —</option>' + options;
+  else if (!groups.some(g => g.items.some(r => r.name === state.set))) options = `<option value="${esc(state.set)}" selected>${esc(state.set)} (${bl(DATA.sets[state.set].b)})</option>` + options;
+  const equipped = loadoutEquipped(), notes = slotNotes();
   const def = defense(equipped);
   const totals = {};
   let rows = '';
-  for (const slot of slots) {
+  for (const slot of loadoutSlots()) {
     const cur = state.slots[slot];
     const p = cur && DATA.pieces[cur.prefab];
-    let pick;
-    if (state.individual) {
-      const kind = SLOT_KIND[slot];
-      const choices = Object.entries(DATA.pieces).filter(([k, x]) => x.slot === kind && (inView(x.b) || k === cur?.prefab))
-        .sort((a, b) => BIOMES.indexOf(a[1].b) - BIOMES.indexOf(b[1].b) || a[1].n.localeCompare(b[1].n));
-      // Armor at the quality the piece would be equipped at (the change handler's rule); body slots only.
-      const armorOf = (k, x) => BODY.includes(slot) ? `(${Math.round(pieceArmor(k, Math.min(cur?.q || state.stockQ, x.mq)))}) ` : '';
-      pick = `<select class="slotsel" data-slot="${slot}"><option value="">— empty —</option>` +
-        choices.map(([k, x]) => `<option value="${esc(k)}" ${k === cur?.prefab ? 'selected' : ''}>${armorOf(k, x)}${esc(x.n)} (${bl(x.b)})</option>`).join('') + '</select>';
-    } else pick = p ? esc(p.n) : '<span class="muted">—</span>';
+    const pick = state.individual || EXTRA.includes(slot) ? slotPicker(slot) : p ? esc(p.n) : '<span class="muted">—</span>';
     let q = '', armor = '', res = '', cost = '';
     if (p) {
       q = `<span class="q"><button data-slot="${slot}" data-d="-1">−</button><b>${cur.q}</b><button data-slot="${slot}" data-d="1">+</button><span class="muted">/${p.mq}</span></span>`;
@@ -710,14 +696,14 @@ function renderLoadout() {
       if (c) for (const [k, v] of Object.entries(c)) totals[k] = (totals[k] || 0) + v;
       cost = `<span class="cost">${p.rc ? esc(p.rc.station || '') + (p.rc.level ? ' ' + p.rc.level : '') + ': ' : ''}${costText(c)}</span>`;
     }
-    rows += `<tr><th>${SLOT_LABEL[slot]}</th><td>${pick}</td><td>${q}</td><td class="num">${armor}</td><td>${res}</td><td>${cost}</td></tr>`;
+    rows += `<tr><th>${SLOT_LABEL[slot]}</th><td>${pick}${noteTags(notes[slot])}</td><td>${q}</td><td class="num">${armor}</td><td>${res}</td><td>${cost}</td></tr>`;
   }
   const bonuses = [...def.effects].map(([k, why]) => `<span class="res">${esc(DATA.effects[k].n)} <span class="muted">${why}</span></span>`).join('') || '<span class="muted">none</span>';
   const s = DATA.sets[state.set];
   $('loadout').innerHTML = `
     <h2>Your loadout
       <select id="setPick">${options}</select>
-      <label class="muted" style="font-weight:400"><input type="checkbox" id="individual" ${state.individual ? 'checked' : ''}> Pick individual pieces</label>
+      <label class="muted" style="font-weight:400"><input type="checkbox" id="individual" ${state.individual ? 'checked' : ''}> Pick individual armor pieces</label>
       ${s?.draft ? `<span class="muted" style="font-weight:400;font-size:12px">${bl(s.b)}: ${esc(s.draft)}${s.review ? ' · ' + esc(s.review) : ''}</span>` : ''}
     </h2>
     <div class="scroll"><table>
@@ -770,7 +756,7 @@ function renderCreatures() {
     <div class="scroll"><table><thead><tr><th>Creature</th><th>Attack</th><th class="num">Raw hit</th><th class="num">Taken</th><th class="num">HTD</th><th class="num">Poison</th></tr></thead><tbody>`;
   const view = viewBiomes();
   for (const b of focusOrder().filter(b => view.includes(b))) {
-    const rows = pinnedRows(def, health, b, state.starPins), live = rows.filter(x => x.hit > 0);
+    const rows = pinnedRows(def, health, b, state.starPins), live = rows.filter(x => x.htd);
     const mean = live.length ? avgHtd(live, health).toFixed(1) : '—';
     html += `<tr class="group"><td colspan="6">${bl(b)} <span style="font-weight:400">· ${rows.length} creatures · worst ${live.length ? Math.min(...live.map(x => x.htd)) : '—'} · vs average hit ${mean}</span></td></tr>`;
     html += rows.map(x => attackRows(x, 'num cellnum', stepperCell)).join('');
@@ -818,7 +804,7 @@ const attackCell = x => esc(x.atk) + (x.mods ? `<br><span class="muted">${esc(x.
 // One table row per attack of a creature (x.hits, hardest first), the creature cell spanning them.
 function attackRows(x, htdClass, cell = creatureCell) {
   return x.hits.map((h, i) => `<tr>${i ? '' : `<td rowspan="${x.hits.length}">${cell(x)}</td>`}<td>${attackCell(h)}</td>
-      <td class="num">${Math.round(h.raw)}</td><td class="num">${h.hit.toFixed(1)}</td><td class="${htdClass} ${band(h.htd)}">${h.htd ?? '—'}</td>
+      <td class="num">${Math.round(h.raw)}</td><td class="num">${h.hit.toFixed(1)}</td><td class="${htdClass} ${band(h.htd)}">${h.htd ?? '—'}${htdSide(h)}</td>
       <td class="num">${h.poison ? Math.round(h.poison) : ''}</td></tr>`).join('');
 }
 function renderDetail(health) {
@@ -842,7 +828,7 @@ function effectSummary(se) {
 }
 function renderEffects() {
   const groups = [['set', 'Set bonuses'], ['equipped', 'Utility, trinket and gear effects (while equipped)'],
-    ['adrenaline', 'Trinket adrenaline procs'], ['debuff', 'Debuffs'], ['other', 'Other effects the mod set adds']];
+    ['adrenaline', 'Trinket adrenaline procs'], ['potion', 'Meads and potions'], ['power', 'Forsaken powers'], ['debuff', 'Debuffs'], ['other', 'Other effects the mod set adds']];
   const filter = state.effectFilter.toLowerCase();
   const list = Object.entries(DATA.effects).filter(([k, se]) => (!filter || k.toLowerCase().includes(filter) || se.n.toLowerCase().includes(filter)) &&
     (!state.effectsHtdOnly || se.r.length || se.aa || se.am));
@@ -902,72 +888,6 @@ function renderItems() {
   $('tab-items').innerHTML = html;
 }
 
-// Character sheet: the loadout's totals with Epic Loot defenses entered by hand (saved in this browser).
-// Everything entered here also applies to every HTD number on the page.
-function elInput(key, title) {
-  return `<input type="number" step="1" data-el="${key}" value="${state.el[key] ?? ''}" placeholder="0" title="${esc(title || key)}">`;
-}
-function renderCharacter() {
-  const equipped = loadoutEquipped();
-  const def = defense(equipped);
-  const pool = pools(foodPick(state.serpent));
-  const fmt = x => Math.round(x * 10) / 10;
-  const f = DATA.food_states[state.foodState];
-  const food = foodPick(state.serpent);
-  const sum = key => food.reduce((s, k) => s + DATA.foods[k][key], 0) * f;
-  const vit = (label, base, foodPart, addKey, pctKey, total) => `<tr><th>${label}</th><td class="num">${base}</td><td class="num">${fmt(foodPart)}</td>
-    <td>${elInput(addKey, addKey)}</td><td>${pctKey ? elInput(pctKey, pctKey) + ' %' : ''}</td><td class="num"><b>${Math.round(total)}</b></td></tr>`;
-
-  let armorRows = '';
-  for (const slot of BODY) {
-    const e = equipped.find(x => x.key === slot);
-    const base = e ? pieceArmor(e.prefab, e.q) : 0;
-    armorRows += `<tr><th>${SLOT_LABEL[slot]}</th><td>${e ? esc(DATA.pieces[e.prefab].n) + ` <span class="muted">q${e.q}</span>` : '<span class="muted">—</span>'}</td>
-      <td class="num">${fmt(base)}</td><td>${elInput('ModifyArmor.' + slot, 'ModifyArmor % on this piece')} %</td>
-      <td class="num">${fmt(base * (1 + el('ModifyArmor.' + slot) / 100))}</td></tr>`;
-  }
-  const seArmor = [...def.effects.keys()].map(k => DATA.effects[k]).filter(se => se.aa || se.am)
-    .map(se => `${esc(se.n)} ${se.aa ? '+' + se.aa : ''}${se.am ? ' ×' + (1 + se.am).toFixed(2) : ''}`).join(', ');
-
-  let resRows = '';
-  for (const t of TYPES) {
-    const cap = DATA.el_caps[RESIST_EFFECT[t]];
-    const taken = (1 - def.res[t]) * MOD[def.mods[t]];
-    resRows += `<tr><th>${t}</th><td><span class="res ${RESIST.has(def.mods[t]) ? 'good' : WEAK.has(def.mods[t]) ? 'bad' : ''}">${def.mods[t]}</span></td>
-      <td>${elInput(RESIST_EFFECT[t], RESIST_EFFECT[t])} %</td><td class="num">${Math.round(def.res[t] * 100)}%${cap != null && cap < 1 ? ` <span class="muted">cap ${Math.round(cap * 100)}%</span>` : ''}</td>
-      <td class="num"><span class="res ${taken < 1 ? 'good' : taken > 1 ? 'bad' : ''}"><b>${Math.round(taken * 100)}%</b></span></td></tr>`;
-  }
-
-  $('character').innerHTML = `
-    <h2>Character <span class="muted" style="font-weight:400">${state.set ? esc(state.set) + ' · ' : ''}${bl(state.foodBiome)} food${state.serpent ? ' + serpent' : ''}, ${state.foodState === 'full' ? 'full' : 'refresh point'} · Epic Loot values apply to every HTD on the page</span>
-      <button class="chip" id="elReset">Clear Epic Loot</button></h2>
-    <div class="scroll"><table>
-      <thead><tr><th>Pool</th><th class="num">Base</th><th class="num">Food</th><th>EL flat</th><th>EL percent</th><th class="num">Total</th></tr></thead><tbody>
-      ${vit('Health', 25, sum('h'), 'IncreaseHealth', 'PercentHealth', pool.hp)}
-      ${vit('Stamina', 50, sum('s'), 'IncreaseStamina', 'PercentStamina', pool.st)}
-      ${vit('Eitr', 0, sum('e'), 'IncreaseEitr', null, pool.ei)}
-    </tbody></table></div>
-    <h2 style="margin-top:12px">Armor <span class="muted" style="font-weight:400">ModifyArmor multiplies each body piece</span></h2>
-    <div class="scroll"><table>
-      <thead><tr><th>Slot</th><th>Item</th><th class="num">Armor</th><th>EL ModifyArmor</th><th class="num">With EL</th></tr></thead><tbody>
-      ${armorRows}
-      <tr><th>Total</th><td colspan="3">${seArmor ? 'Status effects: ' + seArmor : '<span class="muted">no status effect armor</span>'}</td><td class="num"><b>${fmt(def.armor)}</b></td></tr>
-    </tbody></table></div>
-    <h2 style="margin-top:12px">Resistances <span class="muted" style="font-weight:400">damage taken = (1 − EL %) × gear/effect modifier, before armor</span></h2>
-    <div class="bar" style="margin-bottom:6px">
-      <label>Physical (blunt, slash, pierce) ${elInput('AddPhysicalResistancePercentage', 'AddPhysicalResistancePercentage')} %</label>
-      <label>Elemental (fire, frost, lightning, poison, spirit) ${elInput('AddElementalResistancePercentage', 'AddElementalResistancePercentage')} %</label>
-    </div>
-    <div class="scroll"><table>
-      <thead><tr><th>Type</th><th>Gear / effects</th><th>EL specific</th><th class="num">EL total</th><th class="num">Damage taken</th></tr></thead><tbody>${resRows}</tbody></table></div>
-    <h2 style="margin-top:12px">Other Epic Loot defenses <span class="muted" style="font-weight:400">shown, not counted in HTD</span></h2>
-    <div class="bar">
-      <label>AvoidDamageTaken ${elInput('AvoidDamageTaken', 'Chance to cancel a hit')} %</label>
-      <label>DamageReductionAtNight ${elInput('DamageReductionAtNight', 'Whole hit reduced at night')} %</label>
-      <span class="muted">${el('AvoidDamageTaken') ? `Expected hits to die ≈ HTD ÷ ${(1 - Math.min(el('AvoidDamageTaken'), 99) / 100).toFixed(2)}. ` : ''}${el('DamageReductionAtNight') ? `At night HTD ≈ HTD ÷ ${(1 - Math.min(el('DamageReductionAtNight'), 99) / 100).toFixed(2)}.` : ''}</span>
-    </div>`;
-}
-
 function renderTabs() {
   const sheet = state.page === 'character';
   for (const b of $('page').children) b.classList.toggle('on', sheet);
@@ -986,14 +906,17 @@ function renderTabs() {
 }
 function render() {
   applyTune();
-  renderTop(); renderLoadout(); renderTunePanel(); renderTabs();
+  EL = charActive();
+  renderTop(); renderLoadout();
+  EL = charActive();    // an auto-picked set can change the biome's rarity
+  renderBadge(); renderTunePanel(); renderTabs();
   if (state.page === 'character') renderCharacter();
   else if (state.tab === 'creatures') renderCreatures(); else if (state.tab === 'htd') renderGrid();
   else if (state.tab === 'stars') renderStars(); else if (state.tab === 'items') renderItems();
   else if (state.tab === 'odds') renderOdds(); else if (state.tab === 'novas') renderNovas();
   else if (state.tab === 'compare') renderCompare(); else if (state.tab === 'progression') renderProgression(); else renderEffects();
   $('notes').innerHTML = (DATA.missing.length ? `Not in this scrape (skipped): ${esc(DATA.missing.join(', '))}. ` : '') +
-    'HTD = ceil(health ÷ hardest single hit after resistances and armor), poison listed apart. ' +
+    'HTD = ceil(health ÷ hardest single hit after resistances and armor), poison listed apart. ' + (EL !== NO_EL ? 'Epic Loot is on: hits are played out one by one, see Character. ' : '') +
     (state.stars === 'max' ? 'Max ★: highest star count SLS can roll (chance tables + distance bands, capped), ' +
       `+${DATA.star_dmg[0] * 100}% damage per star (bosses +${DATA.star_dmg[1] * 100}%), ` + 'worst-case elemental majors (guaranteed ones + free slots, ≤ 1 modifier per star); ' +
       '≥ m is the distance from world centre that star count needs. Bosses roll no elemental majors. '
@@ -1020,7 +943,7 @@ function renderStars() {
     <div class="scroll"><table class="stars"><thead><tr><th>Creature</th>${cols.map(s => `<th class="num">${s}★</th>`).join('')}<th class="num">Most common</th><th class="num">One-shot from</th></tr></thead><tbody>`;
   for (const [b, list] of groups) {
     const rows = list.map(([name, c]) => {
-      const cells = c.by.map((_, s) => { const r = hitAtStar(c, def, s, state.starMods); return r && r.hit > 0 ? { ...r, htd: Math.ceil(health / r.hit) } : null; });
+      const cells = c.by.map((_, s) => { const r = hitAtStar(c, def, s, state.starMods, health); return r?.htd ? r : null; });
       return { name, c, cells, one: cells.findIndex(x => x && x.htd === 1) };
     }).filter(r => r.cells.some(Boolean));
     if (!rows.length) continue;
@@ -1090,7 +1013,7 @@ function renderOdds() {
 
 // ---------- death novas ----------
 // SLS DeathNova.cs: base x (BasePower + PerlevelPower x level) x enemy damage rate, split into blunt and one element.
-// The rate is the Difficulty hitTaken applies, so it is left out here. base = default-item weapon damage without stars
+// The rate is the Difficulty incoming() applies, so it is left out here. base = default-item weapon damage without stars
 // (valdb.stars.nova_base), or 10 x level when the creature has none. The source's 5000 clamp is out of reach.
 function novaDamage(c, name, stars) {
   const [element, blunt, share, base, per] = DATA.nova[name], total = (c.nova[0] || 10 * (stars + 1)) * (base + per * (stars + 1));
@@ -1106,7 +1029,7 @@ function renderNovas() {
   const cell = (c, n) => {
     const need = c.nova[2][n];
     if (need == null) return '<td class="nv muted">—</td>';
-    const s = Math.max(starOf(c), need), raw = novaDamage(c, n, s), r = hitTaken(raw, def), poison = 'poison' in raw, sum = r.hit + r.poison;
+    const s = Math.max(starOf(c), need), raw = novaDamage(c, n, s), r = firstHit(raw, def), poison = 'poison' in raw, sum = r.hit + r.poison;
     const tip = `${s}★ before defense: ` + Object.entries(raw).map(([t, v]) => `${whole(v * state.difficulty)} ${t}`).join(' + ') + (need ? ` · can roll from ${need}★` : ' · always has it');
     return `<td class="nv ${poison || r.hit <= 0 ? '' : band(Math.ceil(health / r.hit))}" title="${esc(tip)}">${whole(sum)} · ${part(sum)}` +
       `<small class="${need ? '' : 'always'}">${need ? 'can roll' : '★ guaranteed'}${poison ? ` · ${whole(r.hit)} at once, ${whole(r.poison)} over time` : ''}</small></td>`;
@@ -1155,8 +1078,8 @@ function ttdOf(row) {
   }
   return best;
 }
-function compareSet(s, health) {
-  const def = defense(stockEquipped(s)), r = evaluate(def, health, s.b);
+function compareSet(s, { hp: health, list }) {
+  const def = defense(stockEquipped(s), list), r = evaluate(def, health, s.b);
   const timed = r.rows.map(x => ({ x, ttd: ttdOf(x) })).filter(o => o.ttd).sort((a, b) => a.ttd.t - b.ttd.t || b.x.hit - a.x.hit);
   return { armor: def.armor, htd: r.value, rows: r.rows, hard: r.rows[0],
     by: timed[state.agg === 'heaviest' ? 0 : Math.floor((timed.length - 1) / 2)] };
@@ -1213,7 +1136,7 @@ function renderCompare() {
     <div class="note" style="margin:0 0 8px">Original = the scrape without overrides; Resist. removed = overrides without the added set armor; Now = everything, live Tune edits included. TTD assumes every hit lands with no blocking or dodging, counted from the first hit, poison left out and fire counted up front. Arrows and colors compare Now with Original. Warrior Technique removal is not modelled. Click a set for its creatures.</div>`;
   if (!sets.length) { $('tab-compare').innerHTML = html + '<p class="muted">No changed sets.</p>'; return; }
   const food = Object.fromEntries(BIOMES.map(b => { const f = compareFood(b); return [b, { ...f, hp: foodHealth(f.list) }]; }));
-  for (const [k] of STAGES) withStage(k, () => { for (const x of sets) x[k] = compareSet(x.s, food[x.s.b].hp); });
+  for (const [k] of STAGES) withStage(k, () => { for (const x of sets) x[k] = compareSet(x.s, food[x.s.b]); });
   const one = v => v == null ? '—' : v.toFixed(1);
   // Original / resistances removed / now cells for one measure.
   const three = (v, fmt) => v.map((x, i) => `<td class="num ${i ? '' : 'first3'}">${i === 2 ? trend(x, v[0], fmt(x)) : fmt(x)}</td>`).join('');
@@ -1256,7 +1179,7 @@ const PROG_LINES = {
   light: ['meadows-leather', 'blackforest-troll', 'swamp-root', 'mountain-fenris', 'plains-lox', 'ashlands-askvin', 'deepnorth-medium'],
   mage: ['mistlands-eitr', 'ashlands-embla', 'deepnorth-mage'],
 };
-const PROG_SHOW = { boss: true, avg: true, small: false, large: false };
+const PROG_SHOW = { boss: true, avg: true, small: false, large: false, prof: true, roll: false };
 const LARGE_RULE = 'Large = 500+ base health in Meadows and Black Forest, 700+ elsewhere';
 const isLarge = c => c.hp >= (c.b === 'Meadows' || c.b === 'BlackForest' ? 500 : 700);
 const pinnable = n => Object.hasOwn(DATA.creatures, n) && !DATA.creatures[n].boss;
@@ -1267,30 +1190,44 @@ state.progStep = Object.fromEntries(Object.entries(Object(state.progStep)).filte
 const isPinned = n => state.progPins.includes(n) || state.progStep[DATA.creatures[n].b] === n;
 
 // One entry per biome; no set in this armor line = no values. Text fields are HTML-escaped.
+// The set lines are plain vanilla gear. prof = the character as it stands against every biome; roll = this line's
+// set with average rolls at the biome's rarity (mages on eitr food, which their shield needs).
 function progData() {
-  const { stars, bosses } = state;
+  const { stars, bosses } = state, active = EL;
+  const point = (def, hp, b) => {
+    const rows = evaluate(def, hp, b).rows, v = avgHtd(rows.filter(x => !DATA.creatures[x.name].boss), hp), boss = rows.find(x => DATA.creatures[x.name].boss);
+    return { hp, armor: def.armor, boss, avg: v ? { v, hit: hp / v, htd: Math.ceil(v) } : null };
+  };
+  const prof = b => { const list = foodPick(state.serpent); return withEl(active, () => point(defense(loadoutEquipped(), list), foodHealth(list), b)); };
+  const roll = (b, set, food) => {
+    const mage = state.progLine === 'mage', list = mage ? mageFoods(food.from) : food.list, rarity = biomeRarity(b);
+    return withEl(elBuild({ gear: fillGear('average', { rarity, mage }), cond: state.char.cond, rarity }),
+      () => ({ rarity, ...point(defense(stockEquipped(DATA.sets[set]), list), foodHealth(list), b) }));
+  };
   try {
     Object.assign(state, { stars: 'common', bosses: true });
-    return withStage('now', () => BIOMES.map(b => {
+    return withEl(NO_EL, () => withStage('now', () => BIOMES.map(b => {
+      const extra = state.progShow.prof ? { prof: prof(b) } : {};
       const all = creaturesIn(b).filter(([, c]) => !c.boss).sort((x, y) => isLarge(x[1]) - isLarge(y[1]) || x[1].hp - y[1].hp || x[0].localeCompare(y[0])).map(([n]) => n);
       const set = PROG_LINES[state.progLine].find(n => DATA.sets[n]?.b === b);
-      if (!set) return { b, all, dots: [] };
-      const food = compareFood(b), hp = foodHealth(food.list), def = defense(stockEquipped(DATA.sets[set]));
+      if (!set) return { b, all, dots: [], ...extra };
+      const food = compareFood(b), hp = foodHealth(food.list), def = defense(stockEquipped(DATA.sets[set]), food.list);
+      if (state.progShow.roll) extra.roll = roll(b, set, food);
       const rows = evaluate(def, hp, b).rows.map(x => {
         const c = DATA.creatures[x.name], star = commonStar(c).s;
-        return { ...x, star, v: hp / x.hit, large: isLarge(c),
+        return { ...x, star, large: isLarge(c),
           tip: `${esc(x.name)} · ${star}★ ${oddsText(c, star)}\n${esc(x.atk)}${x.mods ? ` (${esc(x.mods)})` : ''}\n${Math.round(x.hit)} taken · ${x.htd} HTD` };
       });
       const dots = rows.filter(x => !DATA.creatures[x.name].boss), v = avgHtd(dots, hp);
       return { b, all, set, hp, armor: def.armor, food: food.from, dots, boss: rows.find(x => DATA.creatures[x.name].boss),
-        avg: v ? { v, hit: hp / v, htd: Math.ceil(v) } : null };
-    }));
+        avg: v ? { v, hit: hp / v, htd: Math.ceil(v) } : null, ...extra };
+    })));
   } finally { Object.assign(state, { stars, bosses }); }
 }
 function progChart(data) {
   const W = 1180, H = 520, L = 40, R = 40, T = 62, B = 40, colW = (W - L - R) / BIOMES.length, show = state.progShow;
   // The scale fits every biome but the easiest; anything past it sits in the strip on top with its real number.
-  const peaks = data.map(d => Math.max(d.boss?.v || 0, d.avg?.v || 0)).sort((a, b) => b - a), cap = Math.max(8, Math.ceil(peaks[1]) + 1);
+  const peaks = data.map(d => Math.max(d.boss?.v || 0, d.avg?.v || 0, d.roll?.boss?.v || 0, d.roll?.avg?.v || 0)).sort((a, b) => b - a), cap = Math.max(8, Math.ceil(peaks[1]) + 1);
   const x = i => L + (i + .5) * colW, y = v => H - B - v / cap * (H - B - T), over = v => v > cap;
   const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], box = (cx, cy, w, h = w) => [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
   const chevron = (cx, cy) => `<path class="up" d="M${cx - 3},${cy - 6}l3,-3l3,3"/>`;
@@ -1309,6 +1246,16 @@ function progChart(data) {
       const mid = p.at === 'middle' ? p.tx : p.at === 'start' ? p.tx + w / 2 : p.tx - w / 2;
       solid.push(box(p.x, p.y, 15), box(mid, p.ty - 4, w, 14));
     }
+    // The character and the average-roll lines: marks on the same column, numbers left (character) and right of them.
+    const more = [];
+    let far = 14;
+    for (const s of ['prof', 'roll']) for (const k of ['boss', 'avg']) if (d[s]?.[k] && show[k]) {
+      const o = d[s][k], up = over(o.v), text = String(o.htd), w = text.length * 7 + 4, dir = s === 'prof' ? -1 : 1, px = up ? x(i) - 34 : x(i), py = up ? far : y(o.v);
+      if (up) far += 15;
+      const at = box(px + (up ? -1 : dir) * (9 + w / 2), py, w, 13);
+      more.push({ s, k, x: px, y: py, up, text: solid.some(t => hit(at, t)) ? '' : text, tx: px + (up ? -1 : dir) * 9, at: up || dir < 0 ? 'end' : 'start' });
+      solid.push(at, box(px, py, 11));
+    }
     // Every creature gets its place whether shown or not, so toggling moves nothing: the nearest free spot sideways.
     const taken = [], side = [0]; for (let o = 1; o <= colW / 2 - 7; o++) side.push(o, -o);
     const dots = d.dots.slice().sort((a, b) => a.v - b.v || a.name.localeCompare(b.name)).map(o => {
@@ -1321,13 +1268,21 @@ function progChart(data) {
       taken.push(box(spot[0], spot[1], 12, up ? 16 : 12));
       return { ...o, x: spot[0], y: spot[1], up, pin: isPinned(o.name) };
     }).filter(o => o.pin || show[o.large ? 'large' : 'small']);
-    return { ...d, i, pts, dots };
+    return { ...d, i, pts, dots, more };
   });
   const lines = k => {
     let path = '', on = false;
     data.forEach((d, i) => { if (d[k]) path += `${on ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[k].v).toFixed(1)}`; on = !!d[k]; });
     return `<path class="${k}" clip-path="url(#progClip)" d="${path}"/>`;
   };
+  const extraLine = (s, k) => {
+    let path = '', on = false;
+    data.forEach((d, i) => { const o = d[s]?.[k]; if (o) path += `${on ? 'L' : 'M'}${x(i).toFixed(1)},${y(o.v).toFixed(1)}`; on = !!o; });
+    return show[s] && show[k] ? `<path class="xline ${s} ${k === 'avg' ? 'avg2' : ''}" clip-path="url(#progClip)" d="${path}"/>` : '';
+  };
+  const xmark = o => (o.k === 'boss' ? `<circle class="xmark ${o.s}" cx="${o.x}" cy="${o.y}" r="4.5"/>` : `<path class="xmark ${o.s}" d="M${o.x},${o.y - 5.5}l5.5,5.5l-5.5,5.5l-5.5,-5.5z"/>`) + (o.up ? chevron(o.x, o.y) : '') +
+    (o.text ? `<text class="val ${o.s}" text-anchor="${o.at}" x="${o.tx}" y="${o.y + 4}">${o.text}</text>` : '');
+  const tipOf = (label, p) => p ? `\n${label} · ${Math.round(p.armor)} armor · ${Math.round(p.hp)} HP: boss ${p.boss?.htd ?? '—'}, average ${p.avg?.htd ?? '—'} HTD` : '';
   const shape = (o, r) => o.large ? `<rect class="large" x="${o.x - r}" y="${o.y - r}" width="${2 * r}" height="${2 * r}" rx="1"/>` : `<circle class="small" cx="${o.x}" cy="${o.y}" r="${r}"/>`;
   const dot = o => `<g class="cdot${o.pin ? ' pinned' : ''}" data-prog="pin|${esc(o.name)}" data-tip="${o.tip}" tabindex="0" role="button" aria-pressed="${o.pin}" aria-label="${o.tip}">
     <rect class="hit" x="${o.x - 6}" y="${o.y - 6}" width="12" height="12"/>${shape(o, o.pin ? 5.5 : 4)}${o.up ? chevron(o.x, o.y) : ''}</g>`;
@@ -1356,7 +1311,7 @@ function progChart(data) {
   const nums = k => show[k] ? cols.filter(c => c.pts[k]).map(({ pts: { [k]: p } }) => `<text class="val" text-anchor="${p.at}" x="${p.tx}" y="${p.ty}">${p.text}</text>`).join('') : '';
   const biomeTip = d => bl(d.b) + (d.set ? `\n${esc(d.set)} · ${Math.round(d.armor)} armor · ${Math.round(d.hp)} HP${d.food === d.b ? '' : ` (${bl(d.food)} food)`}\n` +
     (d.boss ? `Boss ${esc(d.boss.name)} ${d.boss.star}★: ${esc(d.boss.atk)}, ${Math.round(d.boss.hit)} taken, ${d.boss.htd} HTD` : 'No boss data') +
-    (d.avg ? `\nAverage of ${d.dots.length} creatures: ${Math.round(d.avg.hit)} taken, ${d.avg.htd} HTD` : '') : `\nNo ${state.progLine} set`);
+    (d.avg ? `\nAverage of ${d.dots.length} creatures: ${Math.round(d.avg.hit)} taken, ${d.avg.htd} HTD` : '') : `\nNo ${state.progLine} set`) + tipOf(esc(profLabel()), d.prof) + tipOf(`Average ${d.roll?.rarity} rolls`, d.roll);
   const step = Math.ceil(cap / 10), ticks = Array.from({ length: Math.floor(cap / step) + 1 }, (_, i) => i * step);
   const bands = [[0, 1, 1, '1 hit'], [1, 2, 2, '2'], [2, 5, 3, '3–5'], [5, cap, 4, '6+']];
   return `<svg class="prog" width="${W}" height="${H}">
@@ -1367,22 +1322,26 @@ function progChart(data) {
     ${data.map((d, i) => `<g class="col" data-prog-col="${d.b}" data-tip="${biomeTip(d)}" tabindex="0" role="img" aria-label="${biomeTip(d)}"><rect class="hit" x="${L + i * colW}" y="0" width="${colW}" height="${H}"/>
       <text class="val" text-anchor="middle" x="${x(i)}" y="${H - B + 17}">${bl(d.b)}</text>${d.set && d.boss ? '' : `<text text-anchor="middle" x="${x(i)}" y="${H - B + 32}">${d.set ? 'no boss data' : `no ${state.progLine} set`}</text>`}</g>`).join('')}
     ${cols.flatMap(c => c.dots.filter(o => !o.pin)).map(dot).join('')}
-    <g pointer-events="none">${show.avg ? lines('avg') : ''}${show.boss ? lines('boss') : ''}${labels.map(l => l.line).join('')}${marks('avg')}${marks('boss')}${nums('avg')}${nums('boss')}</g>
+    <g pointer-events="none">${show.avg ? lines('avg') : ''}${show.boss ? lines('boss') : ''}${['roll', 'prof'].flatMap(s => ['avg', 'boss'].map(k => extraLine(s, k))).join('')}${labels.map(l => l.line).join('')}${marks('avg')}${marks('boss')}${cols.flatMap(c => c.more).map(xmark).join('')}${nums('avg')}${nums('boss')}</g>
     ${pins.map(({ o }) => dot(o)).join('')}${labels.map(l => l.text).join('')}
   </svg>`;
 }
 function renderProgression() {
   const data = progData(), show = state.progShow, whole = v => v == null ? '—' : Math.round(v);
   const key = { boss: '<path class="boss" d="M0,6H24"/><circle class="mboss" cx="12" cy="6" r="4.5"/>', avg: '<path class="avg" d="M0,6H24"/><path class="mavg" d="M12,1l5,5l-5,5l-5,-5z"/>',
-    small: '<circle class="small" cx="12" cy="6" r="4"/>', large: '<rect class="large" x="8" y="2" width="8" height="8" rx="1"/>' };
+    small: '<circle class="small" cx="12" cy="6" r="4"/>', large: '<rect class="large" x="8" y="2" width="8" height="8" rx="1"/>',
+    prof: '<path class="xline prof" d="M0,6H24"/><circle class="xmark prof" cx="12" cy="6" r="4.5"/>', roll: '<path class="xline roll" d="M0,6H24"/><circle class="xmark roll" cx="12" cy="6" r="4.5"/>' };
   const names = { boss: ['Boss', "The biome's boss, hardest hit"], avg: ['Average creature', "Health ÷ the mean of every non-boss creature's hardest hit"],
-    small: ['Small', `Everything that is not Large. ${LARGE_RULE}`], large: ['Large', LARGE_RULE] };
+    small: ['Small', `Everything that is not Large. ${LARGE_RULE}`], large: ['Large', LARGE_RULE],
+    prof: [esc(profLabel()), 'The character above as it stands (its set, food and Epic Loot) against every biome'],
+    roll: ["Set with average rolls", "Each biome's vanilla set with average defensive rolls and shardstones at that biome's rarity"] };
   const chip = (n, d) => {
     const c = DATA.creatures[n], size = isLarge(c) ? 'large' : 'small', o = d.dots.find(x => x.name === n), on = isPinned(n);
     const why = !d.set ? 'No set in this armor line' : 'No direct hit (poison only or immune)';
     return `<button class="chip ${on && o ? 'on' : ''}" data-prog="pin|${esc(n)}" aria-pressed="${on}" ${o ? `title="${o.tip}"` : `disabled title="${esc(n)}: ${why}"`}><svg class="prog" width="10" height="10" viewBox="7 1 10 10" aria-hidden="true">${key[size]}</svg>${esc(n)}</button>`;
   };
   const cell = r => r ? `<td class="num cellnum ${band(r.htd)}">${r.htd}</td>` : '<td class="num">—</td>';
+  const more = [['prof', esc(profLabel())], ['roll', 'Average rolls']].filter(([k]) => show[k]);
   const anyPin = state.progPins.length || Object.keys(state.progStep).length;
   $('tab-progression').innerHTML = `<h2>Progression <span class="seg">${Object.keys(PROG_LINES).map(k => `<button data-prog="line|${k}" class="${k === state.progLine ? 'on' : ''}">${cap1(k)}</button>`).join('')}</span>
       <span class="muted" style="font-weight:400">vanilla sets · quality ${state.stockQ} · each biome's own top foods · every enemy at its most common star (${whereLabel()}), guaranteed majors only</span></h2>
@@ -1394,11 +1353,11 @@ function renderProgression() {
         const arrow = (s, t, l) => `<button data-prog="step|${d.b}|${s}" ${can.length ? '' : 'disabled'} aria-label="${l} ${bl(d.b)} creature">${t}</button>`;
         return `<div><div class="q">${arrow(-1, '‹', 'Previous')}<b>${at < 0 ? '–' : at + 1}/${can.length}</b>${arrow(1, '›', 'Next')}</div>${d.all.map(n => chip(n, d)).join('')}</div>`;
       }).join('')}</div></div>
-    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Biome</th><th>Set</th><th class="num">Armor</th><th class="num">HP</th><th>Boss</th><th class="num">Star</th><th>Attack</th><th class="num">Taken</th><th class="num">HTD</th><th class="num first3">Creatures</th><th class="num">Avg taken</th><th class="num">Avg HTD</th></tr></thead><tbody>` +
+    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Biome</th><th>Set</th><th class="num">Armor</th><th class="num">HP</th><th>Boss</th><th class="num">Star</th><th>Attack</th><th class="num">Taken</th><th class="num">HTD</th><th class="num first3">Creatures</th><th class="num">Avg taken</th><th class="num">Avg HTD</th>${more.map(([, l]) => `<th class="num first3">${l}: boss</th><th class="num">Avg</th>`).join('')}</tr></thead><tbody>` +
     data.map(d => `<tr><td>${bl(d.b)}</td><td>${d.set ? esc(d.set) : `<span class="muted">no ${state.progLine} set</span>`}</td><td class="num">${whole(d.armor)}</td><td class="num">${whole(d.hp)}</td>
       <td>${d.boss ? esc(d.boss.name) : d.set ? '<span class="muted">no boss data</span>' : '—'}</td><td class="num">${d.boss ? d.boss.star + '★' : '—'}</td><td>${d.boss ? attackCell(d.boss) : '—'}</td><td class="num">${whole(d.boss?.hit)}</td>${cell(d.boss)}
-      <td class="num first3">${d.set ? d.dots.length : '—'}</td><td class="num">${whole(d.avg?.hit)}</td>${cell(d.avg)}</tr>`).join('') +
-    `</tbody></table></div><div class="note">Poison is left out of hits, as in Hits to die; creatures that only poison are not in the average.</div><div id="progTip" hidden></div>`;
+      <td class="num first3">${d.set ? d.dots.length : '—'}</td><td class="num">${whole(d.avg?.hit)}</td>${cell(d.avg)}${more.map(([k]) => cell(d[k]?.boss) + cell(d[k]?.avg)).join('')}</tr>`).join('') +
+    `</tbody></table></div><div class="note">Poison is left out of hits, as in Hits to die; creatures that only poison are not in the average. The set lines and creature dots have no Epic Loot. Solid lines are bosses, dashed the average creature. Average rolls pick defenses first, so they are a well-chosen kit; mages eat one health and two eitr foods there.</div><div id="progTip" hidden></div>`;
 }
 // A press on the Progression tab (data-prog = action|argument|direction). Focus and sideways scroll survive the redraw.
 function progPress(t) {
@@ -1439,6 +1398,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button, td.cell, tr[data-cmp], g[data-prog]');
   if (!t) return;
   const [kind, key, arg] = (t.dataset.tdel || t.dataset.trevert || '').split('|');
+  if (t.dataset.cp) { charPress(t); return; }
   if (t.closest('#tuneBtn')) state.editing = !state.editing;
   else if (t.id === 'tuneExport') { exportChanges(); return; }
   else if (t.id === 'tuneRevertAll') { if (!confirm('Revert every tuning change?')) return; state.tune = { pieces: {}, effects: {} }; }
@@ -1457,7 +1417,7 @@ document.addEventListener('click', e => {
   else if (t.classList.contains('chip') && t.dataset.b) {
     const b = t.dataset.b, i = state.selected.indexOf(b);
     if (i >= 0) state.selected.splice(i, 1);
-    else { state.selected.push(b); state.focus = b; state.foodBiome = b; state.autoPick = true; }
+    else { state.selected.push(b); state.focus = b; if (!held()) { state.foodBiome = b; state.autoPick = true; } }
     state.selected.sort((x, y) => BIOMES.indexOf(x) - BIOMES.indexOf(y));
   }
   else if (t.closest('#stockQ')) state.stockQ = Math.max(1, Math.min(5, state.stockQ + +t.dataset.d));
@@ -1468,7 +1428,6 @@ document.addEventListener('click', e => {
   else if (t.id === 'clearForced') state.forced = [];
   else if (t.id === 'foodEdit') state.foodEdit = !state.foodEdit;
   else if (t.closest('#page')) state.page = state.page === 'character' ? 'htd' : 'character';
-  else if (t.id === 'elReset') state.el = {};
   else if (t.id === 'foodAuto') delete state.foodProfiles[profileKey(state.serpent)];
   else if (t.matches('td.cell')) {
     const d = { row: t.dataset.row, biome: t.dataset.b };
@@ -1479,6 +1438,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.cg) { charChange(t); return; }
   if (t.dataset.tune) { const [kind, key, f] = t.dataset.tune.split('|'); tuneSet(kind, key, f, +t.value || 0); }
   else if (t.dataset.tadd) {
     if (!t.value) return;
@@ -1491,7 +1451,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'agg') state.agg = t.value;
   else if (t.id === 'bosses') state.bosses = t.checked;
   else if (t.id === 'difficulty') state.difficulty = +t.value;
-  else if (t.id === 'setPick') applySet(t.value);
+  else if (t.id === 'setPick') { if (t.value) applySet(t.value); }
   else if (t.id === 'individual') state.individual = t.checked;
   else if (t.id === 'htdOnly') state.effectsHtdOnly = t.checked;
   else if (t.id === 'itemSide') state.itemSide = t.value;
